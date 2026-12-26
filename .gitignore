@@ -1,48 +1,67 @@
-
-# Local Python environment
-.venv/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyd
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# API secrets
+# Environments and package builds
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+
+# Secrets and local configuration
 .env
+.env.*
+!.env.example
 .streamlit/secrets.toml
+config/*.local.json
+config/*_local.json
 
-# Private user data
-data/
+# User data, source material, models and runtime artifacts
 books/
+data/
+models/
+!src/growthmentor/infrastructure/models/
+!src/growthmentor/infrastructure/models/*.py
+checkpoints/
+adapters/
+backups/
+logs/
+*.db
 *.sqlite
 *.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.pem
+*.key
+*.p12
+*.pfx
 
-# Logs and checkpoints
-logs/
-checkpoints/
+# Generated diagnostics (keep formal P8 reports)
+artifacts/superagent_baseline_*.json
+artifacts/scholar_rsi_readonly_report.json
+artifacts/*.log
 
-# Local caches
-chroma_db/
-
-# Development backups
-backups/
-
-# Local environments
-.venv/
-__pycache__/
-
-# Private datasets and records
-books/
-data/
-
-# Secrets
-.env
-.streamlit/secrets.toml
-*.bak
-*.encoding_backup
-*.before_*
-*.db
-
-*.encoding_backup
-*.bak
-*.bak
-*.encoding_backup
-*.before_*
+# Runtime credentials, projects, screen captures and local exports
+*.gmkey
+*.gmnotes
+*.sqlite-shm
+*.sqlite-wal
+*.log
+*.zip
+*.docx
+*.pdf
+reports/
+artifacts/
+config/superagent_projects.json
+tests/fixtures/visual_compare/
+app/desktop/resources/GrowthMentor_60Page_Reference.html

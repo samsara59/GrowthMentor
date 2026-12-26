@@ -1,0 +1,8 @@
+{
+  "name": "growthmentor-capture",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@noble/hashes": "1.8.0"
+  }
+}

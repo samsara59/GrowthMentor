@@ -1,0 +1,1408 @@
+{
+  "schema": "GrowthMentor.NativeQtPageSpecs.v20",
+  "reference_html_sha256": "013b027c399220014f7ee5e66e6f442cabc43f1876ec4d36763df46c990b5b3f",
+  "workspace_order": [
+    "growth",
+    "projects",
+    "autonomous",
+    "knowledge_data",
+    "skills",
+    "rsi",
+    "settings"
+  ],
+  "workspace_labels": {
+    "growth": "成长与经验",
+    "projects": "实践项目",
+    "autonomous": "自主工作",
+    "knowledge_data": "知识与数据",
+    "skills": "Skill 能力",
+    "rsi": "进化与评测",
+    "settings": "系统设置"
+  },
+  "workspace_top_route": {
+    "growth": "growth",
+    "projects": "projects",
+    "autonomous": "work",
+    "knowledge_data": "knowledge_data",
+    "skills": "skills",
+    "rsi": "evolution",
+    "settings": "settings"
+  },
+  "workspace_groups": {
+    "growth": [
+      [
+        "全局视图",
+        [
+          "growth.growth_map",
+          "growth.life_timeline"
+        ]
+      ],
+      [
+        "认识自己",
+        [
+          "growth.profile",
+          "growth.work_experience"
+        ]
+      ],
+      [
+        "提炼经验",
+        [
+          "growth.experience_detail",
+          "growth.patterns"
+        ]
+      ],
+      [
+        "发现优势",
+        [
+          "growth.strengths"
+        ]
+      ],
+      [
+        "规划行动",
+        [
+          "growth.growth_experiment"
+        ]
+      ],
+      [
+        "沉淀复利",
+        [
+          "growth.code",
+          "growth.knowledge_methods",
+          "growth.personal_errors",
+          "growth.personal_reflections"
+        ]
+      ]
+    ],
+    "projects": [
+      [
+        "组合与立项",
+        [
+          "projects.project_overview",
+          "projects.project_charter"
+        ]
+      ],
+      [
+        "项目执行",
+        [
+          "projects.project_command",
+          "projects.project_timeline",
+          "projects.project_tasks",
+          "projects.project_decisions"
+        ]
+      ],
+      [
+        "风险与交付",
+        [
+          "projects.project_risks",
+          "projects.project_deliverables",
+          "projects.project_evidence"
+        ]
+      ],
+      [
+        "复盘与复利",
+        [
+          "projects.project_errors",
+          "projects.project_reflections",
+          "projects.cross_project_experience"
+        ]
+      ]
+    ],
+    "autonomous": [
+      [
+        "任务调度",
+        [
+          "autonomous.task_center",
+          "autonomous.ai_employees"
+        ]
+      ],
+      [
+        "工作流执行",
+        [
+          "autonomous.workflow_designer",
+          "autonomous.live_execution",
+          "autonomous.execution_trace"
+        ]
+      ],
+      [
+        "质量交付",
+        [
+          "autonomous.quality_recovery",
+          "autonomous.delivery_center"
+        ]
+      ]
+    ],
+    "knowledge_data": [
+      [
+        "全局",
+        [
+          "knowledge_data.knowledge_overview"
+        ]
+      ],
+      [
+        "来源管理",
+        [
+          "knowledge_data.data_source_catalog",
+          "knowledge_data.ingestion_workbench"
+        ]
+      ],
+      [
+        "知识研究",
+        [
+          "knowledge_data.library",
+          "knowledge_data.theory_history"
+        ]
+      ],
+      [
+        "证据治理",
+        [
+          "knowledge_data.evidence_center",
+          "knowledge_data.lineage_quality"
+        ]
+      ]
+    ],
+    "skills": [
+      [
+        "能力资产",
+        [
+          "skills.skill_overview",
+          "skills.skill_registry"
+        ]
+      ],
+      [
+        "构建测试",
+        [
+          "skills.skill_workshop",
+          "skills.skill_sandbox"
+        ]
+      ],
+      [
+        "运行反馈",
+        [
+          "skills.skill_quality",
+          "skills.skill_errors",
+          "skills.skill_reflections"
+        ]
+      ],
+      [
+        "版本治理",
+        [
+          "skills.skill_versions"
+        ]
+      ]
+    ],
+    "rsi": [
+      [
+        "全局控制",
+        [
+          "rsi.rsi_overview"
+        ]
+      ],
+      [
+        "观察与诊断",
+        [
+          "rsi.cross_domain_feedback",
+          "rsi.root_cause"
+        ]
+      ],
+      [
+        "候选改进",
+        [
+          "rsi.candidate_lab",
+          "rsi.evolution_tracks"
+        ]
+      ],
+      [
+        "评测与发布",
+        [
+          "rsi.independent_eval",
+          "rsi.release_rollback"
+        ]
+      ]
+    ],
+    "settings": [
+      [
+        "运行资源",
+        [
+          "settings.system_status",
+          "settings.model_gateway",
+          "settings.tool_connectors"
+        ]
+      ],
+      [
+        "连接与安全",
+        [
+          "settings.device_sync",
+          "settings.privacy"
+        ]
+      ],
+      [
+        "存储运维",
+        [
+          "settings.storage_backup",
+          "settings.system_logs"
+        ]
+      ]
+    ]
+  },
+  "defaults": {
+    "growth": "growth.growth_map",
+    "projects": "projects.project_overview",
+    "autonomous": "autonomous.task_center",
+    "knowledge_data": "knowledge_data.knowledge_overview",
+    "skills": "skills.skill_overview",
+    "rsi": "rsi.rsi_overview",
+    "settings": "settings.system_status"
+  },
+  "aliases": {
+    "growth_overview": "growth.growth_map",
+    "personal_profile": "growth.profile",
+    "profile": "growth.profile",
+    "life_timeline": "growth.life_timeline",
+    "timeline": "growth.life_timeline",
+    "work_experience": "growth.work_experience",
+    "history_evidence": "growth.experience_detail",
+    "repeated_patterns": "growth.patterns",
+    "patterns": "growth.patterns",
+    "strength_evidence": "growth.strengths",
+    "strengths": "growth.strengths",
+    "growth_experiments": "growth.growth_experiment",
+    "growth_experiment": "growth.growth_experiment",
+    "growth_practice": "growth.growth_experiment",
+    "long_term_goals": "growth.growth_experiment",
+    "code_management": "growth.code",
+    "code_framework": "growth.code",
+    "knowledge_methods": "growth.knowledge_methods",
+    "personal_errors": "growth.personal_errors",
+    "errorbook": "growth.personal_errors",
+    "personal_reflections": "growth.personal_reflections",
+    "project_overview": "projects.project_overview",
+    "project_detail": "projects.project_command",
+    "project_command": "projects.project_command",
+    "project_timeline": "projects.project_timeline",
+    "project_tasks": "projects.project_tasks",
+    "project_decisions": "projects.project_decisions",
+    "project_risks": "projects.project_risks",
+    "project_deliverables": "projects.project_deliverables",
+    "project_evidence": "projects.project_evidence",
+    "project_errors": "projects.project_errors",
+    "project_feedback": "projects.project_errors",
+    "project_reflections": "projects.project_reflections",
+    "project_patterns": "projects.cross_project_experience",
+    "cross_project_experience": "projects.cross_project_experience",
+    "work": "autonomous.task_center",
+    "ai_staff": "autonomous.ai_employees",
+    "workflows": "autonomous.workflow_designer",
+    "execution_trace": "autonomous.execution_trace",
+    "quality_recovery": "autonomous.quality_recovery",
+    "deliverables": "autonomous.delivery_center",
+    "knowledge": "knowledge_data.knowledge_overview",
+    "joplin": "knowledge_data.ingestion_workbench",
+    "books": "knowledge_data.library",
+    "historical": "knowledge_data.theory_history",
+    "data_center": "knowledge_data.ingestion_workbench",
+    "evidence_assets": "knowledge_data.evidence_center",
+    "dataset_assets": "knowledge_data.lineage_quality",
+    "skill_registry": "skills.skill_registry",
+    "skill_detail": "skills.skill_registry",
+    "skill_builder": "skills.skill_workshop",
+    "skill_runs": "skills.skill_quality",
+    "skill_feedback": "skills.skill_errors",
+    "skill_sandbox": "skills.skill_sandbox",
+    "skill_versions": "skills.skill_versions",
+    "evolution": "rsi.rsi_overview",
+    "rsi": "rsi.rsi_overview",
+    "feedback": "rsi.cross_domain_feedback",
+    "evaluation": "rsi.independent_eval",
+    "evolution_history": "rsi.release_rollback",
+    "history_metrics": "rsi.evolution_tracks",
+    "runtime": "settings.system_status",
+    "model_tools": "settings.model_gateway",
+    "devices": "settings.device_sync",
+    "sync": "settings.device_sync",
+    "privacy": "settings.privacy",
+    "backup": "settings.storage_backup",
+    "audit": "settings.system_logs"
+  },
+  "page_descriptions": {
+    "growth.growth_map": "连接经历、证据、模式、能力、目标与行动的全局关系网络。",
+    "growth.profile": "以真实经历和证据为基础，呈现持续更新的个人认知档案。",
+    "growth.life_timeline": "按时间组织人生、学习、工作与实践事件，观察不同轨迹如何交汇。",
+    "growth.work_experience": "从角色、职责、项目成果和能力变化理解职业发展过程。",
+    "growth.experience_detail": "深入一段经历，回溯情境、目标、行动、决策、结果和原始证据。",
+    "growth.patterns": "跨经历识别反复出现的问题、行为方式、解决路径和适用情境。",
+    "growth.strengths": "基于优势理论、真实经历、组合分析与职业项目匹配，形成可验证的个人优势假设。",
+    "growth.growth_experiment": "把成长方向转化为可观察、可复盘的现实实验。",
+    "growth.code": "连接认知、目标、执行与能量，观察个人管理系统的相互影响。",
+    "growth.knowledge_methods": "沉淀从真实经历和项目中提炼的方法，保留情境、输入、步骤、标准、输出和边界。",
+    "growth.personal_errors": "记录真实问题、根因、修复方案、复发情况和经验迁移。",
+    "growth.personal_reflections": "按时间回顾反思、认知变化、行动反馈和长期成长轨迹。",
+    "projects.project_overview": "展示不同项目的目标、状态、阶段与资源，形成项目组合驾驶舱。",
+    "projects.project_charter": "从现实问题、价值假设、可行性和边界形成项目立项记录。",
+    "projects.project_command": "单项目目标、范围、负责人、阶段、约束与下一步行动的唯一入口。",
+    "projects.project_timeline": "记录从提出问题到交付的事实事件和重要决策，不替代任务计划。",
+    "projects.project_tasks": "用阶段、依赖、负责人和验收标准推进项目执行。",
+    "projects.project_decisions": "保留方案、依据、备选项、取舍、责任人与复核条件。",
+    "projects.project_risks": "识别未来不确定性、当前阻塞及处理责任；不重复个人错题本。",
+    "projects.project_deliverables": "组织版本、产物、验收、交付记录和实际影响。",
+    "projects.project_evidence": "引用项目文档、实验、会议和文件来源，不复制知识库内容。",
+    "projects.project_errors": "聚焦项目中的症状、根因、修正规则、回归与复发。",
+    "projects.project_reflections": "针对项目目标、结果、关键决策和后续调整进行复盘。",
+    "projects.cross_project_experience": "从多个项目抽取可迁移经验和方法，回流个人成长而不复制原始事实。",
+    "autonomous.task_center": "优先级队列、定时与触发任务。",
+    "autonomous.ai_employees": "树状组织体系；员工角色为同级专业节点，Skill 与工具作为能力挂载。",
+    "autonomous.workflow_designer": "可配置节点、条件分支、依赖与失败恢复。",
+    "autonomous.live_execution": "流程实时状态、阻塞与恢复。",
+    "autonomous.execution_trace": "工具调用瀑布图与时间分析。",
+    "autonomous.quality_recovery": "故障定位、重试与回滚。",
+    "autonomous.delivery_center": "文档、分析与可验收成果。",
+    "knowledge_data.knowledge_overview": "知识分类树、来源和资产的统一视图。",
+    "knowledge_data.data_source_catalog": "来源注册、文件与权限。",
+    "knowledge_data.ingestion_workbench": "多格式入库、解析与质量门。",
+    "knowledge_data.library": "书籍、论文、笔记与阅读。",
+    "knowledge_data.theory_history": "理论对照、人物与事件。",
+    "knowledge_data.evidence_center": "原文锚点、主张与来源。",
+    "knowledge_data.lineage_quality": "解析链路、来源追溯与去重。",
+    "skills.skill_overview": "能力组合、依赖与覆盖。",
+    "skills.skill_registry": "Manifest、输入输出与权限。",
+    "skills.skill_workshop": "从自然语言需求形成候选能力规格。",
+    "skills.skill_sandbox": "隔离运行与权限检查。",
+    "skills.skill_quality": "调用轨迹、时延与效果。",
+    "skills.skill_errors": "失败样本、根因与复测。",
+    "skills.skill_reflections": "事实、原因假设与改进。",
+    "skills.skill_versions": "版本树、独立评测与回滚。",
+    "rsi.rsi_overview": "观察、分析、生成、评测、决策与监测。",
+    "rsi.cross_domain_feedback": "个人、项目与 Skill 三个业务域的错题和反思引用。",
+    "rsi.root_cause": "根因树、证据与反证。",
+    "rsi.candidate_lab": "Champion 与 Candidate 的对照实验。",
+    "rsi.evolution_tracks": "数据、Skill 与 P5/P6/P7 进化轨道。",
+    "rsi.independent_eval": "冻结数据、Holdout 与回归。",
+    "rsi.release_rollback": "版本轨迹、质量门与恢复。",
+    "settings.system_status": "服务拓扑、资源与健康。",
+    "settings.model_gateway": "本地与云端双通道及策略路由。",
+    "settings.tool_connectors": "MCP、系统工具与外部服务。",
+    "settings.device_sync": "桌面、微信、飞书与可穿戴设备的同步状态。",
+    "settings.privacy": "最小权限、数据分级与审计。",
+    "settings.storage_backup": "空间树图、数据库与恢复。",
+    "settings.system_logs": "系统事件、失败与证据日志。"
+  },
+  "pages": {
+    "growth.growth_map": {
+      "page_id": "growth.growth_map",
+      "title": "成长地图总览",
+      "workspace": "growth",
+      "visualization_type": "cognition_relation_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "experience": 0,
+        "evidence": 0,
+        "goal": 0,
+        "strength": 0,
+        "knowledge": 0
+      },
+      "unconnected_entities": [
+        "experience",
+        "evidence",
+        "goal",
+        "strength",
+        "knowledge"
+      ]
+    },
+    "growth.profile": {
+      "page_id": "growth.profile",
+      "title": "个人档案",
+      "workspace": "growth",
+      "visualization_type": "profile_evidence_sheet",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "person": 0,
+        "experience": 0,
+        "goal": 0
+      },
+      "unconnected_entities": [
+        "person",
+        "experience",
+        "goal"
+      ]
+    },
+    "growth.life_timeline": {
+      "page_id": "growth.life_timeline",
+      "title": "人生时间线",
+      "workspace": "growth",
+      "visualization_type": "multi_lane_life_timeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "event": 0,
+        "experience": 0
+      },
+      "unconnected_entities": [
+        "event",
+        "experience"
+      ]
+    },
+    "growth.work_experience": {
+      "page_id": "growth.work_experience",
+      "title": "工作经历",
+      "workspace": "growth",
+      "visualization_type": "career_map",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "experience": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "experience",
+        "project"
+      ]
+    },
+    "growth.experience_detail": {
+      "page_id": "growth.experience_detail",
+      "title": "经历详情",
+      "workspace": "growth",
+      "visualization_type": "experience_evidence_inspector",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "experience": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "experience",
+        "evidence"
+      ]
+    },
+    "growth.patterns": {
+      "page_id": "growth.patterns",
+      "title": "重复模式",
+      "workspace": "growth",
+      "visualization_type": "repeated_pattern_network",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "experience": 0,
+        "reflection": 0,
+        "knowledge": 0
+      },
+      "unconnected_entities": [
+        "experience",
+        "reflection",
+        "knowledge"
+      ]
+    },
+    "growth.strengths": {
+      "page_id": "growth.strengths",
+      "title": "优势探索",
+      "workspace": "growth",
+      "visualization_type": "strength_evidence_network",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "strength": 0,
+        "evidence": 0,
+        "experience": 0
+      },
+      "unconnected_entities": [
+        "strength",
+        "evidence",
+        "experience"
+      ]
+    },
+    "growth.growth_experiment": {
+      "page_id": "growth.growth_experiment",
+      "title": "成长实验",
+      "workspace": "growth",
+      "visualization_type": "hypothesis_action_validation",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "goal": 0,
+        "work_item": 0,
+        "milestone": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "goal",
+        "work_item",
+        "milestone",
+        "evidence"
+      ]
+    },
+    "growth.code": {
+      "page_id": "growth.code",
+      "title": "CODE 人生管理",
+      "workspace": "growth",
+      "visualization_type": "code_four_domains",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "knowledge": 0,
+        "goal": 0,
+        "work_item": 0
+      },
+      "unconnected_entities": [
+        "knowledge",
+        "goal",
+        "work_item"
+      ]
+    },
+    "growth.knowledge_methods": {
+      "page_id": "growth.knowledge_methods",
+      "title": "知识与方法",
+      "workspace": "growth",
+      "visualization_type": "method_taxonomy",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "knowledge": 0,
+        "source": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "knowledge",
+        "source",
+        "evidence"
+      ]
+    },
+    "growth.personal_errors": {
+      "page_id": "growth.personal_errors",
+      "title": "个人错题本",
+      "workspace": "growth",
+      "visualization_type": "personal_errorbook",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "evidence"
+      ]
+    },
+    "growth.personal_reflections": {
+      "page_id": "growth.personal_reflections",
+      "title": "反思中心",
+      "workspace": "growth",
+      "visualization_type": "reflection_stream",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "reflection": 0,
+        "experience": 0
+      },
+      "unconnected_entities": [
+        "reflection",
+        "experience"
+      ]
+    },
+    "projects.project_overview": {
+      "page_id": "projects.project_overview",
+      "title": "项目总览",
+      "workspace": "projects",
+      "visualization_type": "project_portfolio",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "project": 0,
+        "work_item": 0,
+        "event": 0,
+        "deliverable": 0
+      },
+      "unconnected_entities": [
+        "project",
+        "work_item",
+        "event",
+        "deliverable"
+      ]
+    },
+    "projects.project_charter": {
+      "page_id": "projects.project_charter",
+      "title": "新建项目与立项",
+      "workspace": "projects",
+      "visualization_type": "charter_intake",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "project": 0,
+        "goal": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "project",
+        "goal",
+        "evidence"
+      ]
+    },
+    "projects.project_command": {
+      "page_id": "projects.project_command",
+      "title": "项目详情",
+      "workspace": "projects",
+      "visualization_type": "project_command_center",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "project": 0,
+        "work_item": 0,
+        "decision": 0,
+        "risk": 0,
+        "milestone": 0
+      },
+      "unconnected_entities": [
+        "project",
+        "work_item",
+        "decision",
+        "risk",
+        "milestone"
+      ]
+    },
+    "projects.project_timeline": {
+      "page_id": "projects.project_timeline",
+      "title": "项目时间线",
+      "workspace": "projects",
+      "visualization_type": "project_event_chronicle",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "event": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "event",
+        "project"
+      ]
+    },
+    "projects.project_tasks": {
+      "page_id": "projects.project_tasks",
+      "title": "任务与里程碑",
+      "workspace": "projects",
+      "visualization_type": "task_milestone_gantt",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "work_item": 0,
+        "milestone": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "work_item",
+        "milestone",
+        "project"
+      ]
+    },
+    "projects.project_decisions": {
+      "page_id": "projects.project_decisions",
+      "title": "决策中心",
+      "workspace": "projects",
+      "visualization_type": "decision_tradeoff_matrix",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "decision": 0,
+        "evidence": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "decision",
+        "evidence",
+        "project"
+      ]
+    },
+    "projects.project_risks": {
+      "page_id": "projects.project_risks",
+      "title": "风险与问题",
+      "workspace": "projects",
+      "visualization_type": "risk_issue_register",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "risk": 0,
+        "work_item": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "risk",
+        "work_item",
+        "project"
+      ]
+    },
+    "projects.project_deliverables": {
+      "page_id": "projects.project_deliverables",
+      "title": "成果与交付物",
+      "workspace": "projects",
+      "visualization_type": "artifact_gallery",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "deliverable": 0,
+        "evidence": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "deliverable",
+        "evidence",
+        "project"
+      ]
+    },
+    "projects.project_evidence": {
+      "page_id": "projects.project_evidence",
+      "title": "项目资料与证据",
+      "workspace": "projects",
+      "visualization_type": "project_evidence_file_tree",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "source": 0,
+        "evidence": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "source",
+        "evidence",
+        "project"
+      ]
+    },
+    "projects.project_errors": {
+      "page_id": "projects.project_errors",
+      "title": "项目错题本",
+      "workspace": "projects",
+      "visualization_type": "project_errorbook",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "project"
+      ]
+    },
+    "projects.project_reflections": {
+      "page_id": "projects.project_reflections",
+      "title": "项目反思中心",
+      "workspace": "projects",
+      "visualization_type": "project_retrospective",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "reflection": 0,
+        "project": 0
+      },
+      "unconnected_entities": [
+        "reflection",
+        "project"
+      ]
+    },
+    "projects.cross_project_experience": {
+      "page_id": "projects.cross_project_experience",
+      "title": "跨项目经验",
+      "workspace": "projects",
+      "visualization_type": "method_transfer_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "experience": 0,
+        "project": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "experience",
+        "project",
+        "evidence"
+      ]
+    },
+    "autonomous.task_center": {
+      "page_id": "autonomous.task_center",
+      "title": "任务中心",
+      "workspace": "autonomous",
+      "visualization_type": "task_queue",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "work_item": 0,
+        "workflow_run": 0
+      },
+      "unconnected_entities": [
+        "work_item",
+        "workflow_run"
+      ]
+    },
+    "autonomous.ai_employees": {
+      "page_id": "autonomous.ai_employees",
+      "title": "AI 员工",
+      "workspace": "autonomous",
+      "visualization_type": "agent_org_tree",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "agent": 0,
+        "skill": 0,
+        "agent_skill_grant": 0,
+        "work_item": 0
+      },
+      "unconnected_entities": [
+        "agent",
+        "skill",
+        "agent_skill_grant",
+        "work_item"
+      ]
+    },
+    "autonomous.workflow_designer": {
+      "page_id": "autonomous.workflow_designer",
+      "title": "工作流设计器",
+      "workspace": "autonomous",
+      "visualization_type": "workflow_dag",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "workflow": 0,
+        "skill": 0,
+        "agent": 0
+      },
+      "unconnected_entities": [
+        "workflow",
+        "skill",
+        "agent"
+      ]
+    },
+    "autonomous.live_execution": {
+      "page_id": "autonomous.live_execution",
+      "title": "实时执行中心",
+      "workspace": "autonomous",
+      "visualization_type": "live_run_console",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "workflow_run": 0,
+        "work_item": 0
+      },
+      "unconnected_entities": [
+        "workflow_run",
+        "work_item"
+      ]
+    },
+    "autonomous.execution_trace": {
+      "page_id": "autonomous.execution_trace",
+      "title": "执行轨迹",
+      "workspace": "autonomous",
+      "visualization_type": "run_trace_waterfall",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "workflow_run": 0,
+        "event": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "workflow_run",
+        "event",
+        "evidence"
+      ]
+    },
+    "autonomous.quality_recovery": {
+      "page_id": "autonomous.quality_recovery",
+      "title": "质量与异常恢复",
+      "workspace": "autonomous",
+      "visualization_type": "recovery_state_machine",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "workflow_run": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "workflow_run",
+        "evidence"
+      ]
+    },
+    "autonomous.delivery_center": {
+      "page_id": "autonomous.delivery_center",
+      "title": "工作交付中心",
+      "workspace": "autonomous",
+      "visualization_type": "delivery_inbox",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "deliverable": 0,
+        "workflow_run": 0
+      },
+      "unconnected_entities": [
+        "deliverable",
+        "workflow_run"
+      ]
+    },
+    "knowledge_data.knowledge_overview": {
+      "page_id": "knowledge_data.knowledge_overview",
+      "title": "知识资产总览",
+      "workspace": "knowledge_data",
+      "visualization_type": "asset_catalog_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "knowledge": 0,
+        "source": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "knowledge",
+        "source",
+        "evidence"
+      ]
+    },
+    "knowledge_data.data_source_catalog": {
+      "page_id": "knowledge_data.data_source_catalog",
+      "title": "数据来源目录",
+      "workspace": "knowledge_data",
+      "visualization_type": "source_directory_tree",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "source": 0,
+        "data_source": 0
+      },
+      "unconnected_entities": [
+        "source",
+        "data_source"
+      ]
+    },
+    "knowledge_data.ingestion_workbench": {
+      "page_id": "knowledge_data.ingestion_workbench",
+      "title": "数据导入工作台",
+      "workspace": "knowledge_data",
+      "visualization_type": "ingestion_pipeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "data_source": 0,
+        "workflow_run": 0
+      },
+      "unconnected_entities": [
+        "data_source",
+        "workflow_run"
+      ]
+    },
+    "knowledge_data.library": {
+      "page_id": "knowledge_data.library",
+      "title": "知识图书馆",
+      "workspace": "knowledge_data",
+      "visualization_type": "library_reading_room",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "knowledge": 0,
+        "source": 0
+      },
+      "unconnected_entities": [
+        "knowledge",
+        "source"
+      ]
+    },
+    "knowledge_data.theory_history": {
+      "page_id": "knowledge_data.theory_history",
+      "title": "理论与历史研究",
+      "workspace": "knowledge_data",
+      "visualization_type": "theory_comparison",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "knowledge": 0,
+        "source": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "knowledge",
+        "source",
+        "evidence"
+      ]
+    },
+    "knowledge_data.evidence_center": {
+      "page_id": "knowledge_data.evidence_center",
+      "title": "统一证据中心",
+      "workspace": "knowledge_data",
+      "visualization_type": "source_evidence_inspector",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "evidence": 0,
+        "source": 0
+      },
+      "unconnected_entities": [
+        "evidence",
+        "source"
+      ]
+    },
+    "knowledge_data.lineage_quality": {
+      "page_id": "knowledge_data.lineage_quality",
+      "title": "数据质量与血缘",
+      "workspace": "knowledge_data",
+      "visualization_type": "data_lineage_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "data_source": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "data_source",
+        "evidence"
+      ]
+    },
+    "skills.skill_overview": {
+      "page_id": "skills.skill_overview",
+      "title": "Skill 能力总览",
+      "workspace": "skills",
+      "visualization_type": "skill_capability_network",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill": 0,
+        "agent": 0,
+        "agent_skill_grant": 0
+      },
+      "unconnected_entities": [
+        "skill",
+        "agent",
+        "agent_skill_grant"
+      ]
+    },
+    "skills.skill_registry": {
+      "page_id": "skills.skill_registry",
+      "title": "Skill 注册与详情",
+      "workspace": "skills",
+      "visualization_type": "skill_registry_details",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill": 0,
+        "skill_version": 0,
+        "source": 0
+      },
+      "unconnected_entities": [
+        "skill",
+        "skill_version",
+        "source"
+      ]
+    },
+    "skills.skill_workshop": {
+      "page_id": "skills.skill_workshop",
+      "title": "Skill 工坊",
+      "workspace": "skills",
+      "visualization_type": "skill_builder_workbench",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill": 0,
+        "agent": 0,
+        "project": 0,
+        "work_item": 0
+      },
+      "unconnected_entities": [
+        "skill",
+        "agent",
+        "project",
+        "work_item"
+      ]
+    },
+    "skills.skill_sandbox": {
+      "page_id": "skills.skill_sandbox",
+      "title": "沙箱与测试",
+      "workspace": "skills",
+      "visualization_type": "sandbox_test_matrix",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill_version": 0,
+        "evaluation": 0
+      },
+      "unconnected_entities": [
+        "skill_version",
+        "evaluation"
+      ]
+    },
+    "skills.skill_quality": {
+      "page_id": "skills.skill_quality",
+      "title": "Skill 执行与质量",
+      "workspace": "skills",
+      "visualization_type": "skill_execution_metrics",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill": 0,
+        "workflow_run": 0,
+        "evaluation": 0
+      },
+      "unconnected_entities": [
+        "skill",
+        "workflow_run",
+        "evaluation"
+      ]
+    },
+    "skills.skill_errors": {
+      "page_id": "skills.skill_errors",
+      "title": "Skill 错题本",
+      "workspace": "skills",
+      "visualization_type": "skill_errorbook",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "skill": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "skill"
+      ]
+    },
+    "skills.skill_reflections": {
+      "page_id": "skills.skill_reflections",
+      "title": "Skill 反思中心",
+      "workspace": "skills",
+      "visualization_type": "skill_reflection_stream",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "reflection": 0,
+        "skill": 0
+      },
+      "unconnected_entities": [
+        "reflection",
+        "skill"
+      ]
+    },
+    "skills.skill_versions": {
+      "page_id": "skills.skill_versions",
+      "title": "Skill 版本与发布",
+      "workspace": "skills",
+      "visualization_type": "skill_release_timeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "skill_version": 0,
+        "evaluation": 0
+      },
+      "unconnected_entities": [
+        "skill_version",
+        "evaluation"
+      ]
+    },
+    "rsi.rsi_overview": {
+      "page_id": "rsi.rsi_overview",
+      "title": "RSI 总览",
+      "workspace": "rsi",
+      "visualization_type": "rsi_closed_loop",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "rsi_cycle": 0,
+        "evaluation": 0
+      },
+      "unconnected_entities": [
+        "rsi_cycle",
+        "evaluation"
+      ]
+    },
+    "rsi.cross_domain_feedback": {
+      "page_id": "rsi.cross_domain_feedback",
+      "title": "跨域反馈中心",
+      "workspace": "rsi",
+      "visualization_type": "feedback_timeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "reflection": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "reflection"
+      ]
+    },
+    "rsi.root_cause": {
+      "page_id": "rsi.root_cause",
+      "title": "根因诊断",
+      "workspace": "rsi",
+      "visualization_type": "root_cause_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "feedback": 0,
+        "evidence": 0
+      },
+      "unconnected_entities": [
+        "feedback",
+        "evidence"
+      ]
+    },
+    "rsi.candidate_lab": {
+      "page_id": "rsi.candidate_lab",
+      "title": "候选实验中心",
+      "workspace": "rsi",
+      "visualization_type": "champion_candidate_matrix",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "rsi_cycle": 0,
+        "evaluation": 0
+      },
+      "unconnected_entities": [
+        "rsi_cycle",
+        "evaluation"
+      ]
+    },
+    "rsi.evolution_tracks": {
+      "page_id": "rsi.evolution_tracks",
+      "title": "进化轨道",
+      "workspace": "rsi",
+      "visualization_type": "evolution_tracks",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "rsi_cycle": 0,
+        "skill": 0
+      },
+      "unconnected_entities": [
+        "rsi_cycle",
+        "skill"
+      ]
+    },
+    "rsi.independent_eval": {
+      "page_id": "rsi.independent_eval",
+      "title": "独立评测实验室",
+      "workspace": "rsi",
+      "visualization_type": "evaluation_lab",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "evaluation": 0,
+        "rsi_cycle": 0
+      },
+      "unconnected_entities": [
+        "evaluation",
+        "rsi_cycle"
+      ]
+    },
+    "rsi.release_rollback": {
+      "page_id": "rsi.release_rollback",
+      "title": "发布监测与回滚",
+      "workspace": "rsi",
+      "visualization_type": "release_rollback_timeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "evaluation": 0,
+        "rsi_cycle": 0
+      },
+      "unconnected_entities": [
+        "evaluation",
+        "rsi_cycle"
+      ]
+    },
+    "settings.system_status": {
+      "page_id": "settings.system_status",
+      "title": "系统状态总览",
+      "workspace": "settings",
+      "visualization_type": "service_topology",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "data_source": 0,
+        "workflow_run": 0
+      },
+      "unconnected_entities": [
+        "data_source",
+        "workflow_run"
+      ]
+    },
+    "settings.model_gateway": {
+      "page_id": "settings.model_gateway",
+      "title": "模型网关",
+      "workspace": "settings",
+      "visualization_type": "model_routing_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "model_route": 0
+      },
+      "unconnected_entities": [
+        "model_route"
+      ]
+    },
+    "settings.tool_connectors": {
+      "page_id": "settings.tool_connectors",
+      "title": "工具与连接器",
+      "workspace": "settings",
+      "visualization_type": "connector_permission_graph",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "tool_grant": 0
+      },
+      "unconnected_entities": [
+        "tool_grant"
+      ]
+    },
+    "settings.device_sync": {
+      "page_id": "settings.device_sync",
+      "title": "多端设备与同步",
+      "workspace": "settings",
+      "visualization_type": "device_sync_topology",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "data_source": 0
+      },
+      "unconnected_entities": [
+        "data_source"
+      ]
+    },
+    "settings.privacy": {
+      "page_id": "settings.privacy",
+      "title": "权限与隐私",
+      "workspace": "settings",
+      "visualization_type": "permission_matrix",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "tool_grant": 0
+      },
+      "unconnected_entities": [
+        "tool_grant"
+      ]
+    },
+    "settings.storage_backup": {
+      "page_id": "settings.storage_backup",
+      "title": "存储与备份",
+      "workspace": "settings",
+      "visualization_type": "backup_storage_tree",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "data_source": 0
+      },
+      "unconnected_entities": [
+        "data_source"
+      ]
+    },
+    "settings.system_logs": {
+      "page_id": "settings.system_logs",
+      "title": "日志与诊断",
+      "workspace": "settings",
+      "visualization_type": "system_log_timeline",
+      "snapshot_status": "NOT_CONNECTED",
+      "canonical_status": "NOT_CONNECTED",
+      "record_counts": {
+        "event": 0,
+        "workflow_run": 0
+      },
+      "unconnected_entities": [
+        "event",
+        "workflow_run"
+      ]
+    }
+  }
+}

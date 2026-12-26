@@ -1,0 +1,10 @@
+<view class="page">
+  <view class="title">记下刚刚发生的事</view>
+  <textarea bindinput="noteInput" maxlength="4000" value="{{text}}" placeholder="我做了什么，结果如何？"/>
+  <button bindtap="save" disabled="{{busy || blocked}}">保存在本机</button>
+  <view>待同步 {{notes.length}} 条</view>
+  <view class="muted">接收地址 {{host}}</view>
+  <input type="text" password="true" maxlength="2048" value="{{key}}" bindinput="keyInput" placeholder="粘贴本设备配对文件内容"/>
+  <button bindtap="upload" disabled="{{busy || blocked || !notes.length}}">发送到工作台待审核</button>
+  <view>{{status}}</view>
+</view>

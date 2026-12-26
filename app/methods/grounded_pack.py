@@ -3,16 +3,15 @@
 
 from dataclasses import dataclass
 from typing import Any, Literal
-import json
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
     model_validator,
 )
 
+from app.core.structured_generation import JsonWorker
 from app.knowledge.source_provenance import (
     SourceCatalog,
     verify_excerpt,
@@ -129,7 +128,7 @@ class MethodRun:
 # 4. 核心：带教材证据的导师方法执行器
 # ============================================
 
-class GroundedMethodCoach:
+class GroundedMethodCoach(JsonWorker):
 
     SYSTEM = """
 你是长期成长导师的教材辅助分析模块。
@@ -175,39 +174,13 @@ limitations：
 或职业方向结论。
 """
 
-    def __init__(
-        self,
-        search,
-        catalog: SourceCatalog,
-        model,
-        methods_catalog,
-        attempts: int = 2,
-    ):
+    retry_key = "上一轮校验错误"
 
-        if (
-            type(attempts) is not int
-            or not 1 <= attempts <= 3
-        ):
-            raise ValueError(
-                "attempts必须为1~3"
-            )
-
+    def __init__(self, search, catalog: SourceCatalog, model, methods_catalog, attempts: int = 2):
+        super().__init__(model, attempts)
         self.search = search
         self.catalog = catalog
-        self.model = model
-
-        # 复用已有的MethodCatalog，
-        # 不建立第二份方法目录。
-        self.methods = {
-            m.method_id: m
-            for m in methods_catalog.all()
-        }
-
-        self.attempts = attempts
-
-    # ========================================
-    # 5. 执行一次有原文依据的方法指导
-    # ========================================
+        self.methods = {m.method_id: m for m in methods_catalog.all()}
 
     def run(
         self,
@@ -378,72 +351,13 @@ limitations：
             for item in accepted
         }
 
-        errors = []
+        def validate(raw) -> MethodRun:
+            draft = MethodDraft.model_validate(raw)
+            if any(eid not in permitted for eid in draft.evidence_ids):
+                raise ValueError("模型引用了未通过原文核验的证据编号")
+            return MethodRun(method_id, source, tuple(accepted), tuple(rejected), draft)
 
-        # ====================================
-        # 11. LLM生成并验证引用编号
-        # ====================================
-
-        for attempt in range(
-            1,
-            self.attempts + 1,
-        ):
-
-            if errors:
-
-                context[
-                    "上一轮校验错误"
-                ] = errors[-1]
-
-            try:
-
-                raw = self.model.generate_json(
-                    self.SYSTEM,
-
-                    json.dumps(
-                        context,
-                        ensure_ascii=False,
-                    ),
-
-                    METHOD_DRAFT_SCHEMA,
-                )
-
-                draft = (
-                    MethodDraft.model_validate(
-                        raw
-                    )
-                )
-
-                if any(
-                    eid not in permitted
-                    for eid in draft.evidence_ids
-                ):
-
-                    raise ValueError(
-                        "模型引用了未通过原文核验"
-                        "的证据编号"
-                    )
-
-                return MethodRun(
-                    method_id,
-                    source,
-                    tuple(accepted),
-                    tuple(rejected),
-                    draft,
-                )
-
-            except (
-                ValueError,
-                TypeError,
-                ValidationError,
-            ) as exc:
-
-                errors.append(
-                    f"第{attempt}次："
-                    + str(exc)[:280]
-                )
-
-        raise ValueError(
-            "导师方法生成失败："
-            + " | ".join(errors)
+        return self._generate(
+            context, METHOD_DRAFT_SCHEMA, validate,
+            limit=280, failure="导师方法生成失败：",
         )

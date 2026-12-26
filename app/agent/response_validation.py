@@ -7,7 +7,8 @@ No model service is required at import time.
 """
 
 import json
-import re
+
+from app.core.value_codec import parse_model_json
 
 from app.agent.semantic_nli import judge_claim
 
@@ -16,22 +17,7 @@ VERIFIED_STATUS = "verified_against_original"
 
 
 def parse_json_object(text):
-    cleaned = text.strip()
-
-    cleaned = re.sub(
-        r"^```(?:json)?\s*",
-        "",
-        cleaned,
-        flags=re.IGNORECASE,
-    )
-
-    cleaned = re.sub(
-        r"\s*```$",
-        "",
-        cleaned,
-    )
-
-    value = json.loads(cleaned)
+    value = parse_model_json(text)
 
     if not isinstance(value, dict):
         raise ValueError("Expected a JSON object")

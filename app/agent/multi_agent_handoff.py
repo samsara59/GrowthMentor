@@ -5,6 +5,17 @@ from __future__ import annotations
 
 from typing import Literal, TypedDict
 
+from app.agent.task_routing import (
+    approval_state,
+    begin_dispatch,
+    compile_plan,
+    connect_plan_routes,
+    coaching_result,
+    completed_task,
+    initial_plan_state,
+    route_planned_task,
+)
+
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -12,11 +23,7 @@ from pydantic import (
     model_validator,
 )
 
-from langgraph.graph import (
-    StateGraph,
-    START,
-    END,
-)
+from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
 from app.agent.supervisor_graph import (
@@ -563,27 +570,11 @@ def build_multi_agent_graph(
         )
 
         return {
-            "plan": (
-                SupervisorPlan.model_validate(
-                    plan
-                ).model_dump()
-            ),
-
-            "approved": False,
-            "cursor": 0,
-
+            **initial_plan_state(SupervisorPlan.model_validate(plan).model_dump()),
             "attempts": {},
             "pending": {},
             "handoffs": [],
-            "worker_results": [],
-
             "retry_current": False,
-
-            "phase": "awaiting_approval",
-
-            "answer": "",
-            "evidence_ids": [],
-            "limitations": "",
         }
 
     # ----------------------------------------
@@ -597,51 +588,12 @@ def build_multi_agent_graph(
             "plan": state["plan"],
         })
 
-        return {
-            "approved": agreed is True,
-
-            "phase": (
-                "approved"
-                if agreed is True
-                else "cancelled"
-            ),
-        }
-
-    def after_approval(
-        state: AgentState,
-    ):
-
-        return (
-            "router"
-            if state.get("approved")
-            else "cancel"
-        )
-
-    # ----------------------------------------
-    # C. Supervisor调度
-    # ----------------------------------------
-
-    def router(state: AgentState):
-
-        return {
-            "phase": "dispatching"
-        }
+        return approval_state(agreed)
 
     def route_task(
         state: AgentState,
     ):
-
-        tasks = state["plan"]["tasks"]
-
-        index = state.get(
-            "cursor",
-            0,
-        )
-
-        if index >= len(tasks):
-            return "coaching"
-
-        return tasks[index]["worker"]
+        return route_planned_task(state)
 
     # ----------------------------------------
     # D. 为当前任务准备执行次数
@@ -837,17 +789,7 @@ def build_multi_agent_graph(
 
             "retry_current": False,
 
-            "worker_results": (
-                state.get(
-                    "worker_results",
-                    [],
-                )
-                + [result]
-            ),
-
-            "cursor": (
-                state["cursor"] + 1
-            ),
+            **completed_task(state, result),
 
             "phase": "task_delivered",
         }
@@ -860,29 +802,7 @@ def build_multi_agent_graph(
         state: AgentState,
     ):
 
-        reply = coaching_agent.execute(
-            state["question"],
-            state["goal"],
-
-            state.get(
-                "worker_results",
-                [],
-            ),
-        )
-
-        return {
-            "answer": reply.answer,
-
-            "evidence_ids": (
-                reply.evidence_ids
-            ),
-
-            "limitations": (
-                reply.limitations
-            ),
-
-            "phase": "completed",
-        }
+        return coaching_result(state, coaching_agent.execute)
 
     # ----------------------------------------
     # J. 用户拒绝计划
@@ -912,7 +832,7 @@ def build_multi_agent_graph(
     for name, fn in (
         ("supervisor", supervisor),
         ("approval", approval),
-        ("router", router),
+        ("router", begin_dispatch),
         ("knowledge", knowledge_node),
         ("evidence", evidence_node),
         ("practice", practice_node),
@@ -930,36 +850,7 @@ def build_multi_agent_graph(
     # 9. 注册路线
     # ========================================
 
-    builder.add_edge(
-        START,
-        "supervisor",
-    )
-
-    builder.add_edge(
-        "supervisor",
-        "approval",
-    )
-
-    builder.add_conditional_edges(
-        "approval",
-        after_approval,
-
-        {
-            "router": "router",
-            "cancel": "cancel",
-        },
-    )
-
-    builder.add_conditional_edges(
-        "router",
-        route_task,
-
-        {
-            "knowledge": "knowledge",
-            "practice": "practice",
-            "coaching": "coaching",
-        },
-    )
+    connect_plan_routes(builder, "router", route_task)
 
     # Knowledge先交给Evidence
     builder.add_edge(
@@ -985,16 +876,4 @@ def build_multi_agent_graph(
         "router",
     )
 
-    builder.add_edge(
-        "coaching",
-        END,
-    )
-
-    builder.add_edge(
-        "cancel",
-        END,
-    )
-
-    return builder.compile(
-        checkpointer=checkpointer
-    )
+    return compile_plan(builder, checkpointer)

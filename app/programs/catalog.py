@@ -1,6 +1,7 @@
 
 """成长任务目录：定义做什么。"""
 
+from app.core.catalog import Catalog
 from typing import Literal
 
 from pydantic import (
@@ -38,32 +39,12 @@ class ProgramSpec(BaseModel):
 # 2. 成长任务注册表
 # ============================================
 
-class ProgramCatalog:
+class ProgramCatalog(Catalog[ProgramSpec]):
+    def register(self, program: ProgramSpec) -> None:
+        self._register(program.program_id, program, "成长任务")
 
-    def __init__(self):
-        self._items: dict[str, ProgramSpec] = {}
-
-    def register(
-        self,
-        program: ProgramSpec,
-    ) -> None:
-
-        if program.program_id in self._items:
-            raise ValueError(
-                f"重复的成长任务：{program.program_id}"
-            )
-
-        self._items[program.program_id] = program
-
-    def get(
-        self,
-        program_id: str,
-    ) -> ProgramSpec:
-
+    def get(self, program_id: str) -> ProgramSpec:
         return self._items[program_id]
-
-    def all(self) -> list[ProgramSpec]:
-        return list(self._items.values())
 
 
 # ============================================

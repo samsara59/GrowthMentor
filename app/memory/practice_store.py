@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 import json
 import sqlite3
+from app.agent.practice_alignment import require_alignment
 
 from app.agent.experiment_protocol import (
     ComparisonProtocol,
@@ -138,6 +139,7 @@ class PracticeStore:
         plan = ComparisonProtocol.model_validate(
             protocol
         )
+        require_alignment(plan)
 
         with closing(self._db()) as db:
 
@@ -298,6 +300,7 @@ class PracticeStore:
         plan_id: int,
     ):
 
+        require_alignment(self.get_plan(sid, plan_id)["protocol"])
         self._transition(
             sid,
             plan_id,
@@ -347,6 +350,7 @@ class PracticeStore:
     ) -> int:
 
         sid = check_session_id(sid)
+        require_alignment(self.get_plan(sid, plan_id)["protocol"])
 
         if arm not in ("A", "B"):
             raise ValueError(

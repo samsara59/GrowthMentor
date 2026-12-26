@@ -1,6 +1,7 @@
 
 """导师方法目录：理论可以替换，来源需要核验。"""
 
+from app.core.catalog import Catalog
 from typing import Literal
 
 from pydantic import (
@@ -67,25 +68,12 @@ class MethodSpec(BaseModel):
 # 2. 导师方法注册表
 # ============================================
 
-class MethodCatalog:
-
-    def __init__(self):
-        self._items: dict[str, MethodSpec] = {}
-
+class MethodCatalog(Catalog[MethodSpec]):
     def register(self, method: MethodSpec) -> None:
-
-        if method.method_id in self._items:
-            raise ValueError(
-                f"重复的方法：{method.method_id}"
-            )
-
-        self._items[method.method_id] = method
+        self._register(method.method_id, method, "方法")
 
     def get(self, method_id: str) -> MethodSpec:
         return self._items[method_id]
-
-    def all(self) -> list[MethodSpec]:
-        return list(self._items.values())
 
 
 # ============================================

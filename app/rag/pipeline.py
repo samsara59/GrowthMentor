@@ -1,4 +1,3 @@
-
 import json
 import math
 
@@ -9,9 +8,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
 )
 
+from app.core.contracts import SearchBackend, TextGenerator
+from app.core.structured_generation import StructuredGenerator
 from app.rag.vector_store import SemanticHit
 
 
@@ -19,20 +19,8 @@ from app.rag.vector_store import SemanticHit
 # 1. 定义检索器和生成器接口
 # ==================================================
 
-class KnowledgeRetriever(Protocol):
-
-    def search(
-        self,
-        query: str,
-        limit: int = 5,
-    ) -> list[SemanticHit]:
-        ...
-
-
-class TextGenerator(Protocol):
-
-    def generate(self, prompt: str) -> str:
-        ...
+class KnowledgeRetriever(SearchBackend[SemanticHit], Protocol):
+    """The RAG pipeline requires structured semantic hits."""
 
 
 # ==================================================
@@ -167,40 +155,45 @@ def answer_question(
 
     question = question.strip()
 
-    if not question:
+    hits = retrieve_hits(question, retriever, top_k, max_distance)
+    return answer_from_hits(question, hits, generator)
+
+
+def retrieve_hits(
+    question: str,
+    retriever: KnowledgeRetriever,
+    top_k: int,
+    max_distance: float | None,
+    *,
+    guarded: bool = False,
+) -> list[SemanticHit]:
+    """Retain each entry point's validation messages and query whitespace."""
+    if not question.strip():
         raise ValueError("用户问题不能为空")
-
     if top_k < 1:
-        raise ValueError("top_k 必须大于等于 1")
+        raise ValueError("top_k必须大于等于1" if guarded else "top_k 必须大于等于 1")
+    if max_distance is not None and (not math.isfinite(max_distance) or max_distance < 0):
+        raise ValueError("无效的距离阈值" if guarded else "max_distance 必须为非负有限数")
+    hits = retriever.search(question, limit=top_k)
+    if max_distance is None:
+        return hits
+    return [hit for hit in hits if hit.distance <= max_distance]
 
-    if max_distance is not None:
-        if (
-            not math.isfinite(max_distance)
-            or max_distance < 0
-        ):
-            raise ValueError("max_distance 必须为非负有限数")
 
-    # 1. 根据问题检索知识
-    hits = retriever.search(
-        question,
-        limit=top_k,
-    )
+def indexed_hits(hits: list[SemanticHit]) -> dict[str, SemanticHit]:
+    return {f"K{index}": hit for index, hit in enumerate(hits, start=1)}
 
-    # 2. 可选：过滤距离过大的候选
-    if max_distance is not None:
-        hits = [
-            hit
-            for hit in hits
-            if hit.distance <= max_distance
-        ]
 
-    # 3. 没有证据时，不调用生成模型
+def insufficient_response() -> RAGResponse:
+    return RAGResponse(answer=INSUFFICIENT_MESSAGE, status="insufficient", citations=[])
+
+
+def answer_from_hits(
+    question: str, hits: list[SemanticHit], generator: TextGenerator,
+) -> RAGResponse:
+    """Generate against exactly this evidence list, numbered in retrieval order."""
     if not hits:
-        return RAGResponse(
-            answer=INSUFFICIENT_MESSAGE,
-            status="insufficient",
-            citations=[],
-        )
+        return insufficient_response()
 
     # 4. 构造包含教材证据的 Prompt
     prompt = build_rag_prompt(
@@ -208,33 +201,17 @@ def answer_question(
         hits,
     )
 
-    # 5. 调用 Gemma 3 等生成模型
-    raw_response = generator.generate(prompt)
-
-    # 6. 使用 Pydantic 验证模型输出
-    try:
-        draft = RAGDraft.model_validate_json(
-            raw_response
-        )
-
-    except ValidationError as exc:
-        raise ValueError(
-            "RAG 模型返回的 JSON 结构不正确"
-        ) from exc
+    # 5–6. 生成并验证结构化回答
+    draft = StructuredGenerator(generator).generate_checked(
+        prompt, RAGDraft, "RAG 模型返回的 JSON 结构不正确"
+    )
 
     # 7. 证据不足时，使用程序固定回复
     if draft.status == "insufficient":
-        return RAGResponse(
-            answer=INSUFFICIENT_MESSAGE,
-            status="insufficient",
-            citations=[],
-        )
+        return insufficient_response()
 
     # 8. 创建合法证据编号映射
-    valid_ids = {
-        f"K{index}": hit
-        for index, hit in enumerate(hits, start=1)
-    }
+    valid_ids = indexed_hits(hits)
 
     # 9. 防止模型虚构编号
     if not draft.used_evidence_ids:

@@ -1,6 +1,8 @@
 
 from typing import TypedDict
 
+from langgraph.config import get_stream_writer
+
 from langgraph.graph import (
     StateGraph,
     START,
@@ -39,6 +41,18 @@ class GrowthGraphState(TypedDict, total=False):
     skip_save: bool
 
 
+def emit_node_started(node_name: str) -> None:
+    """Notify custom stream that a graph node has started."""
+    try:
+        writer = get_stream_writer()
+    except (RuntimeError, LookupError):
+        return
+
+    writer({
+        "growth_event": "node_started",
+        "node": node_name,
+    })
+
 def add_path(state: GrowthGraphState, name: str):
     return state.get("path", []) + [name]
 
@@ -70,6 +84,7 @@ def build_workflow(
     # ========================================
 
     def memory_load(state: GrowthGraphState):
+        emit_node_started("memory_load")
         _, store = require_services()
 
         session = store.load_session(
@@ -87,6 +102,7 @@ def build_workflow(
     # ========================================
 
     def supervisor(state: GrowthGraphState):
+        emit_node_started("supervisor")
         current_agent, _ = require_services()
 
         message = state["message"].strip()
@@ -170,6 +186,7 @@ def build_workflow(
     # ========================================
 
     def rag_agent(state: GrowthGraphState):
+        emit_node_started("rag_agent")
         current_agent, _ = require_services()
 
         message = state["message"]
@@ -196,6 +213,7 @@ def build_workflow(
     # ========================================
 
     def interview_agent(state: GrowthGraphState):
+        emit_node_started("interview_agent")
         current_agent, _ = require_services()
 
         message = state["message"]
@@ -222,6 +240,7 @@ def build_workflow(
     # ========================================
 
     def assessment_agent(state: GrowthGraphState):
+        emit_node_started("assessment_agent")
         current_agent, _ = require_services()
 
         message = state["message"]
@@ -276,6 +295,7 @@ def build_workflow(
     # ========================================
 
     def verification_agent(state: GrowthGraphState):
+        emit_node_started("verification_agent")
         current_agent, _ = require_services()
 
         session = state["session"]
@@ -296,6 +316,7 @@ def build_workflow(
     # ========================================
 
     def memory_agent(state: GrowthGraphState):
+        emit_node_started("memory_agent")
         _, store = require_services()
 
         message = state["message"]
@@ -497,6 +518,7 @@ def build_workflow(
     # ========================================
 
     def unsupported(state: GrowthGraphState):
+        emit_node_started("unsupported")
         return {
             "reply": AgentReply(
                 "当前请求没有对应的已授权业务功能。",
@@ -510,6 +532,7 @@ def build_workflow(
     # ========================================
 
     def memory_save(state: GrowthGraphState):
+        emit_node_started("memory_save")
         _, store = require_services()
 
         if not state.get("skip_save", False):

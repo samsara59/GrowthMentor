@@ -2,11 +2,11 @@
 """自适应成长导师的SQLite长期记忆。"""
 
 import re
-import sqlite3
 
 from contextlib import closing
 from pathlib import Path
 
+from app.core.sqlite_utils import LegacyLedger
 from app.agent.adaptive_mentor import MentorState
 
 
@@ -41,17 +41,11 @@ def check_session_id(session_id: str) -> str:
     return session_id
 
 
-class GrowthMemoryStore:
+class GrowthMemoryStore(LegacyLedger):
 
     def __init__(self, db_path: str | Path):
 
-        self.db_path = Path(db_path)
-
-        self.db_path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
+        super().__init__(db_path)
         # 只创建新表，不覆盖旧表
         with closing(self._connect()) as conn:
 
@@ -89,17 +83,6 @@ class GrowthMemoryStore:
                         note_id
                     )
                 """)
-
-    def _connect(self):
-
-        conn = sqlite3.connect(
-            str(self.db_path),
-            timeout=10,
-        )
-
-        conn.row_factory = sqlite3.Row
-
-        return conn
 
     # ========================================
     # 1. 恢复一次成长导师对话

@@ -1,16 +1,8 @@
-
 import json
 
-from typing import Protocol
-
-from pydantic import ValidationError
-
+from app.core.contracts import TextGenerator as TextGenerator
+from app.core.structured_generation import StructuredGenerator
 from app.agent.schema import RouteDecision
-
-
-class TextGenerator(Protocol):
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 def build_router_prompt(
@@ -58,11 +50,8 @@ def build_router_prompt(
     )
 
 
-class LLMAgentRouter:
+class LLMAgentRouter(StructuredGenerator):
     """通过本地LLM选择下一步任务。"""
-
-    def __init__(self, client: TextGenerator):
-        self.client = client
 
     def route(
         self,
@@ -70,17 +59,7 @@ class LLMAgentRouter:
         stage: str,
     ) -> RouteDecision:
 
-        prompt = build_router_prompt(
-            message,
-            stage,
+        return self.generate_checked(
+            build_router_prompt(message, stage), RouteDecision,
+            "Agent Router返回的JSON结构不正确",
         )
-
-        raw = self.client.generate(prompt)
-
-        try:
-            return RouteDecision.model_validate_json(raw)
-
-        except ValidationError as exc:
-            raise ValueError(
-                "Agent Router返回的JSON结构不正确"
-            ) from exc

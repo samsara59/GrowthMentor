@@ -7,20 +7,15 @@ from typing import Any, Protocol
 from app.capabilities.registry import (
     CapabilityRegistry,
 )
+from app.core.contracts import SearchBackend
 
 
 # ============================================
 # 1. 定义最小检索接口
 # ============================================
 
-class SemanticSearchBackend(Protocol):
-
-    def search(
-        self,
-        query: str,
-        limit: int = 5,
-    ) -> list[Any]:
-        ...
+class SemanticSearchBackend(SearchBackend[Any], Protocol):
+    """Accept the native result objects of the configured search backend."""
 
 
 # ============================================

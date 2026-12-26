@@ -1,4 +1,3 @@
-
 import json
 from typing import Protocol, Sequence, Literal
 
@@ -6,9 +5,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
 )
 
+from app.assessment.retry import RetryingAssessor
+from app.core.contracts import TextGenerator as TextGenerator
 from app.assessment.cross_schema import CrossCandidate
 
 
@@ -38,9 +38,6 @@ class TurnLike(Protocol):
     reason: str
 
 
-class TextGenerator(Protocol):
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 def build_verification_prompt(
@@ -108,26 +105,15 @@ def build_verification_prompt(
     )
 
 
-class EvidenceVerifier:
+class EvidenceVerifier(RetryingAssessor):
     """动态验证单轮用户回答。"""
 
-    def __init__(
-        self,
-        client: TextGenerator,
-        max_attempts: int = 2,
-    ):
-
-        if (
-            isinstance(max_attempts, bool)
-            or not isinstance(max_attempts, int)
-            or max_attempts < 1
-        ):
-            raise ValueError(
-                "max_attempts必须为正整数"
-            )
-
-        self.client = client
-        self.max_attempts = max_attempts
+    invalid_attempts_message = "max_attempts必须为正整数"
+    model_label = "验证"
+    error_limit = 800
+    empty_result_message = "验证分析未产生结果"
+    validation_failure = "验证结果连续{attempt}次不合格：{error}"
+    retry_hint = "\n【上次验证错误】{error}\n请重新输出完整合法的JSON。quote只可逐字引用本轮user_answer。"
 
     def assess(
         self,
@@ -140,75 +126,13 @@ class EvidenceVerifier:
         if not answer.strip():
             raise ValueError("验证回答不能为空")
 
-        base = build_verification_prompt(
-            candidate,
-            question,
-            answer,
-            previous_turns,
-        )
+        def validate(raw: str) -> VerificationJudgment:
+            result = VerificationJudgment.model_validate_json(raw)
+            if result.quote and result.quote not in answer:
+                raise ValueError("quote不在当前用户回答原文中")
+            if result.relation != "unclear" and not result.quote:
+                raise ValueError("支持或限制判断必须引用当前回答原文")
+            return result
 
-        prompt = base
-
-        for attempt in range(
-            1,
-            self.max_attempts + 1,
-        ):
-
-            # 1. 调用大模型
-            try:
-                raw = self.client.generate(prompt)
-
-            except Exception as exc:
-                raise RuntimeError(
-                    "验证模型调用失败："
-                    f"{type(exc).__name__}: {exc}"
-                ) from exc
-
-            # 2. 验证结构和原文引用
-            try:
-                result = (
-                    VerificationJudgment.model_validate_json(
-                        raw
-                    )
-                )
-
-                if (
-                    result.quote
-                    and result.quote not in answer
-                ):
-                    raise ValueError(
-                        "quote不在当前用户回答原文中"
-                    )
-
-                if (
-                    result.relation != "unclear"
-                    and not result.quote
-                ):
-                    raise ValueError(
-                        "支持或限制判断必须引用当前回答原文"
-                    )
-
-                return result
-
-            except (
-                ValidationError,
-                ValueError,
-            ) as exc:
-
-                if attempt == self.max_attempts:
-                    raise ValueError(
-                        f"验证结果连续{attempt}次不合格："
-                        f"{exc}"
-                    ) from exc
-
-                prompt = (
-                    base
-                    + "\n【上次验证错误】"
-                    + str(exc)[:800]
-                    + "\n请重新输出完整合法的JSON。"
-                    + "quote只可逐字引用本轮user_answer。"
-                )
-
-        raise RuntimeError(
-            "验证分析未产生结果"
-        )
+        prompt = build_verification_prompt(candidate, question, answer, previous_turns)
+        return self._generate_validated(prompt, validate)

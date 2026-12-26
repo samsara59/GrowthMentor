@@ -1,10 +1,7 @@
-
 import json
 
-from typing import Protocol
-
-from pydantic import ValidationError
-
+from app.assessment.retry import RetryingAssessor
+from app.core.contracts import ExperienceLike, TextGenerator as TextGenerator
 from app.assessment.schema import AssessmentDraft
 
 
@@ -12,20 +9,12 @@ from app.assessment.schema import AssessmentDraft
 # 1. 用户经历接口
 # ============================================
 
-class ExperienceLike(Protocol):
-    situation: str
-    action: str
-    outcome: str
 
 
 # ============================================
 # 2. 大模型生成接口
 # ============================================
 
-class TextGenerator(Protocol):
-
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 # ============================================
@@ -81,36 +70,17 @@ def build_assessment_prompt(
 # 4. Assessment分析器
 # ============================================
 
-class ExperienceAssessor:
+class ExperienceAssessor(RetryingAssessor):
 
-    def __init__(
-        self,
-        client: TextGenerator,
-        max_attempts: int = 2,
-    ):
-        """
-        client:
-            负责调用Gemma 3的生成客户端。
-
-        max_attempts:
-            最大生成尝试次数。
-
-        例如max_attempts=2：
-            第一次生成
-            验证失败后再修正一次
-        """
-
-        if (
-            isinstance(max_attempts, bool)
-            or not isinstance(max_attempts, int)
-            or max_attempts < 1
-        ):
-            raise ValueError(
-                "max_attempts必须是大于等于1的整数"
-            )
-
-        self.client = client
-        self.max_attempts = max_attempts
+    invalid_attempts_message = "max_attempts必须是大于等于1的整数"
+    model_label = "Assessment"
+    include_error_type = True
+    empty_result_message = "Assessment没有产生有效结果："
+    validation_failure = "Assessment结构化分析失败。\n已尝试：{attempt}次。\n最后错误：{error}"
+    retry_hint = (
+        "\n\n【上一次输出未通过验证】\n{error}\n\n请重新生成完整JSON。\n"
+        "quote必须逐字复制用户原文。\n如果没有有效证据，请返回空列表。\n不要编造任何行为或结果。"
+    )
 
     # ========================================
     # 5. 分析用户经历
@@ -121,91 +91,12 @@ class ExperienceAssessor:
         experience: ExperienceLike,
     ) -> AssessmentDraft:
 
-        base_prompt = build_assessment_prompt(
-            experience
-        )
+        def validate(raw: str) -> AssessmentDraft:
+            result = AssessmentDraft.model_validate_json(raw)
+            self._validate_evidence(experience, result)
+            return result
 
-        prompt = base_prompt
-
-        last_error = ""
-
-        # 最多尝试max_attempts次
-        for attempt in range(
-            1,
-            self.max_attempts + 1,
-        ):
-
-            # --------------------------------
-            # Step 1: 调用LLM
-            # --------------------------------
-
-            try:
-                raw_output = self.client.generate(
-                    prompt
-                )
-
-            except Exception as exc:
-                raise RuntimeError(
-                    "Assessment模型调用失败："
-                    f"{type(exc).__name__}: {exc}"
-                ) from exc
-
-            # --------------------------------
-            # Step 2: 解析JSON
-            # --------------------------------
-
-            try:
-                result = (
-                    AssessmentDraft.model_validate_json(
-                        raw_output
-                    )
-                )
-
-                # --------------------------------
-                # Step 3: 验证证据
-                # --------------------------------
-
-                self._validate_evidence(
-                    experience,
-                    result,
-                )
-
-                # 只有通过全部验证才返回
-                return result
-
-            except (ValidationError, ValueError) as exc:
-
-                last_error = (
-                    f"{type(exc).__name__}: {exc}"
-                )
-
-                # 已达到最大次数
-                if attempt >= self.max_attempts:
-
-                    raise ValueError(
-                        "Assessment结构化分析失败。\n"
-                        f"已尝试：{attempt}次。\n"
-                        f"最后错误：{last_error}"
-                    ) from exc
-
-                # --------------------------------
-                # Step 4: 反馈错误，让LLM修正
-                # --------------------------------
-
-                prompt = (
-                    base_prompt
-                    + "\n\n【上一次输出未通过验证】\n"
-                    + last_error[:1000]
-                    + "\n\n请重新生成完整JSON。\n"
-                    + "quote必须逐字复制用户原文。\n"
-                    + "如果没有有效证据，请返回空列表。\n"
-                    + "不要编造任何行为或结果。"
-                )
-
-        raise RuntimeError(
-            "Assessment没有产生有效结果："
-            + last_error
-        )
+        return self._generate_validated(build_assessment_prompt(experience), validate)
 
     # ========================================
     # 6. 原始证据验证

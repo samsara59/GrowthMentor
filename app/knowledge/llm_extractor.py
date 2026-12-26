@@ -1,7 +1,7 @@
 
 import json
 
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import (
     BaseModel,
@@ -11,6 +11,7 @@ from pydantic import (
     ValidationError,
 )
 
+from app.core.contracts import TextGenerator
 from app.ingestion.schema import DocumentRecord
 from app.knowledge.schema import Evidence, KnowledgeItem
 
@@ -19,11 +20,6 @@ from app.knowledge.schema import Evidence, KnowledgeItem
 # 1. 模型客户端接口
 # =====================================================
 
-class TextGenerator(Protocol):
-    """本地或云端大模型客户端需要实现的接口。"""
-
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 # =====================================================

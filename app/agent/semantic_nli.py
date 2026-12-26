@@ -4,7 +4,8 @@
 """
 
 import json
-import re
+
+from app.core.value_codec import parse_model_json
 
 from app.core.model_provider import ModelProvider
 
@@ -60,21 +61,7 @@ def judge_claim(
         prompt,
     )
 
-    # 兼容返回 ```json ... ``` 的模型
-    cleaned = raw.strip()
-    cleaned = re.sub(
-        r"^```(?:json)?\s*",
-        "",
-        cleaned,
-        flags=re.IGNORECASE,
-    )
-    cleaned = re.sub(
-        r"\s*```$",
-        "",
-        cleaned,
-    )
-
-    result = json.loads(cleaned)
+    result = parse_model_json(raw)
 
     if not isinstance(result, dict):
         raise ValueError("语义模型必须返回JSON对象")

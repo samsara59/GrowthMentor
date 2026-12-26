@@ -1,0 +1,38 @@
+[application]
+name = "GrowthMentor"
+version = "2.1.0"
+timezone = "Asia/Shanghai"
+interface_language = "zh-CN"
+theme = "light"
+
+[storage]
+mode = "existing_data_read_only"
+create_new_database = false
+preserve_raw_assets = true
+vector_index_is_rebuildable = true
+
+[model_gateway]
+default_provider = "ollama"
+local_provider_enabled = true
+cloud_provider_enabled = false
+cloud_requires_explicit_consent = true
+private_data_default = "LOCAL_ONLY"
+automatic_cloud_fallback = false
+
+[clients]
+desktop = true
+wechat_mini_program = true
+feishu_full_app = true
+watch_capture_adapter = true
+
+[skills]
+registry_path = "skills/registry"
+candidate_path = "skills/candidates"
+sandbox_path = "skills/sandbox"
+auto_execute_untrusted_skill = false
+
+[rsi]
+enabled = false
+automatic_release_requires_holdout = true
+rollback_on_regression = true
+human_approval_is_not_a_cycle_dependency = true

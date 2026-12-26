@@ -1,10 +1,10 @@
 
 from pathlib import Path
 
-import numpy as np
 import pymupdf
 
 from app.ingestion.image_reader import get_ocr_reader
+from app.ingestion.pdf_reader import render_page_rgb
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,20 +24,7 @@ with pymupdf.open(pdf_path) as pdf:
     print("直接提取字符数：", len(original_text))
 
     # 3. 将 PDF 页面渲染为 RGB 图像
-    pix = page.get_pixmap(
-        dpi=150,
-        colorspace=pymupdf.csRGB,
-        alpha=False
-    )
-
-    image_array = np.frombuffer(
-        pix.samples,
-        dtype=np.uint8
-    ).reshape(
-        pix.height,
-        pix.width,
-        3
-    ).copy()
+    image_array = render_page_rgb(page)
 
 print("页面图像尺寸：", image_array.shape)
 

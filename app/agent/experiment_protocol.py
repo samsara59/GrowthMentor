@@ -1,7 +1,6 @@
 
 """第68课修复：由LLM生成A/B实践，保留具体校验错误。"""
 
-import json
 from typing import Any
 
 from pydantic import (
@@ -12,130 +11,14 @@ from pydantic import (
     model_validator,
 )
 
-
-# ============================================
-# 1. 最终保存的完整实践方案
-# ============================================
-
-class ComparisonProtocol(BaseModel):
-    """
-    对外保持原有数据结构。
-
-    兼容：
-    - 第67课AdaptiveMentor
-    - 第68课Streamlit
-    - PracticeStore中的SQLite JSON
-    """
-
-    model_config = ConfigDict(
-        extra="forbid"
-    )
-
-    option_a: str = Field(
-        min_length=2,
-        max_length=120,
-    )
-
-    option_b: str = Field(
-        min_length=2,
-        max_length=120,
-    )
-
-    question: str = Field(
-        min_length=4,
-        max_length=200,
-    )
-
-    common_problem: str = Field(
-        min_length=5,
-        max_length=400,
-    )
-
-    task_a: str = Field(
-        min_length=8,
-        max_length=600,
-    )
-
-    output_a: str = Field(
-        min_length=2,
-        max_length=200,
-    )
-
-    task_b: str = Field(
-        min_length=8,
-        max_length=600,
-    )
-
-    output_b: str = Field(
-        min_length=2,
-        max_length=200,
-    )
-
-    minutes_per_session: int = Field(
-        ge=15,
-        le=120,
-    )
-
-    constants: list[str] = Field(
-        min_length=2,
-        max_length=5,
-    )
-
-    observations: list[str] = Field(
-        min_length=3,
-        max_length=6,
-    )
-
-    limitations: str = Field(
-        min_length=8,
-        max_length=300,
-    )
-
-    confirmation_question: str = Field(
-        min_length=5,
-        max_length=200,
-    )
-
-    @model_validator(mode="after")
-    def check_contrast(self):
-
-        if (
-            self.option_a.strip()
-            == self.option_b.strip()
-        ):
-            raise ValueError(
-                "两个成长方向必须不同"
-            )
-
-        if (
-            self.task_a.strip()
-            == self.task_b.strip()
-        ):
-            raise ValueError(
-                "A和B的活动内容不能相同"
-            )
-
-        for group in (
-            self.constants,
-            self.observations,
-        ):
-
-            if any(
-                not isinstance(x, str)
-                or not x.strip()
-                for x in group
-            ):
-                raise ValueError(
-                    "控制条件和观察项目"
-                    "不能包含空文本"
-                )
-
-        return self
+from app.agent.practice_alignment import require_alignment
+from app.core.structured_generation import JsonWorker
 
 
-# ============================================
-# 2. 只让LLM生成尚未确定的内容
-# ============================================
+class _ComparisonOptions(BaseModel):
+    option_a: str = Field(min_length=2, max_length=120)
+    option_b: str = Field(min_length=2, max_length=120)
+
 
 class _GeneratedContent(BaseModel):
     """
@@ -206,6 +89,54 @@ class _GeneratedContent(BaseModel):
     )
 
 
+# Pydantic 按反向 MRO 收集字段，保留已有方案中 option_a、option_b 在前的顺序。
+class ComparisonProtocol(_GeneratedContent, _ComparisonOptions):
+    """
+    对外保持原有数据结构。
+
+    兼容：
+    - 第67课AdaptiveMentor
+    - 第68课Streamlit
+    - PracticeStore中的SQLite JSON
+    """
+
+    @model_validator(mode="after")
+    def check_contrast(self):
+
+        if (
+            self.option_a.strip()
+            == self.option_b.strip()
+        ):
+            raise ValueError(
+                "两个成长方向必须不同"
+            )
+
+        if (
+            self.task_a.strip()
+            == self.task_b.strip()
+        ):
+            raise ValueError(
+                "A和B的活动内容不能相同"
+            )
+
+        for group in (
+            self.constants,
+            self.observations,
+        ):
+
+            if any(
+                not isinstance(x, str)
+                or not x.strip()
+                for x in group
+            ):
+                raise ValueError(
+                    "控制条件和观察项目"
+                    "不能包含空文本"
+                )
+
+        return self
+
+
 # ============================================
 # 3. 自动从Pydantic生成Ollama JSON Schema
 # ============================================
@@ -265,7 +196,7 @@ def _short_error(
 # 5. 实践设计器：由Gemma 3生成具体方案
 # ============================================
 
-class ExperimentDesigner:
+class ExperimentDesigner(JsonWorker):
 
     SYSTEM = """
 你是GrowthMentor-Agent的成长实践设计器。
@@ -327,26 +258,8 @@ confirmation_question要邀请用户
 不能声称用户已经执行。
 """
 
-    def __init__(
-        self,
-        model,
-        attempts: int = 3,
-    ):
-
-        if (
-            type(attempts) is not int
-            or not 1 <= attempts <= 4
-        ):
-            raise ValueError(
-                "attempts必须为1到4之间的整数"
-            )
-
-        self.model = model
-        self.attempts = attempts
-
-    # ========================================
-    # 6. 对外接口保持不变
-    # ========================================
+    def __init__(self, model, attempts: int = 3):
+        super().__init__(model, attempts, max_attempts=4, attempts_error="attempts必须为1到4之间的整数")
 
     def build(
         self,
@@ -403,134 +316,29 @@ confirmation_question要邀请用户
             ),
         }
 
-        failures: list[str] = []
+        def validate(raw) -> ComparisonProtocol:
+            if not isinstance(raw, dict):
+                raise ValueError("模型必须返回JSON对象")
 
-        # ====================================
-        # 7. LLM有限次生成与修正
-        # ====================================
+            # Older models also echo both options. Only the user's own values are authoritative.
+            content = raw.copy()
+            for key, expected in (("option_a", user_a), ("option_b", user_b)):
+                value = content.pop(key, expected)
+                if not isinstance(value, str) or value.strip() != expected:
+                    raise ValueError(f"{key}被模型改动，必须保持用户原始选项")
 
-        for attempt in range(
-            1,
-            self.attempts + 1,
-        ):
+            generated = _GeneratedContent.model_validate(content)
+            result = ComparisonProtocol.model_validate({
+                "option_a": user_a, "option_b": user_b, **generated.model_dump(),
+            })
+            require_alignment(result)
+            return result
 
-            if failures:
-
-                context[
-                    "上一轮格式错误"
-                ] = failures[-1]
-
-            try:
-
-                # 真正调用Gemma 3
-                raw = self.model.generate_json(
-                    self.SYSTEM,
-
-                    json.dumps(
-                        context,
-                        ensure_ascii=False,
-                    ),
-
-                    EXPERIMENT_SCHEMA,
-                )
-
-                if not isinstance(raw, dict):
-
-                    raise ValueError(
-                        "模型必须返回JSON对象"
-                    )
-
-                # --------------------------------
-                # 兼容旧版测试的完整13字段输出
-                # 但禁止模型擅自改变用户选项
-                # --------------------------------
-
-                for key, expected in (
-                    ("option_a", user_a),
-                    ("option_b", user_b),
-                ):
-
-                    if key in raw:
-
-                        if (
-                            not isinstance(
-                                raw[key],
-                                str,
-                            )
-                            or (
-                                raw[key].strip()
-                                != expected
-                            )
-                        ):
-
-                            raise ValueError(
-                                f"{key}被模型改动，"
-                                "必须保持用户原始选项"
-                            )
-
-                # 新版模型原则上只返回11个内容字段
-                content_only = {
-                    key: value
-                    for key, value in raw.items()
-
-                    if key not in (
-                        "option_a",
-                        "option_b",
-                    )
-                }
-
-                # --------------------------------
-                # 第一次校验：
-                # 内容结构是否合法
-                # --------------------------------
-
-                generated = (
-                    _GeneratedContent.model_validate(
-                        content_only
-                    )
-                )
-
-                # --------------------------------
-                # 第二次校验：
-                # 合并用户选项后是否为完整方案
-                # --------------------------------
-
-                result = (
-                    ComparisonProtocol.model_validate({
-                        "option_a": user_a,
-
-                        "option_b": user_b,
-
-                        **generated.model_dump(),
-                    })
-                )
-
-                return result
-
-            except (
-                ValueError,
-                TypeError,
-            ) as exc:
-
-                failures.append(
-                    f"第{attempt}次："
-                    + _short_error(exc)
-                )
-
-        # ====================================
-        # 8. 明确显示最终的失败原因
-        # ====================================
-
-        raise ValueError(
-            "无法生成通过结构检查的"
-            "对照实践计划。"
-            + " | ".join(failures)
+        return self._generate(
+            context, EXPERIMENT_SCHEMA, validate, describe=_short_error,
+            limit=450, failure="无法生成通过结构检查的对照实践计划。",
         )
 
-
-# ============================================
-# 9. 将结构化方案转换为自然语言
-# ============================================
 
 def render_protocol(
     plan: ComparisonProtocol,

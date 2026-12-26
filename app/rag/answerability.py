@@ -1,27 +1,25 @@
-
 import json
-import math
 
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
 )
 
+from app.core.contracts import TextGenerator as TextGenerator
+from app.core.structured_generation import StructuredGenerator
 from app.rag.vector_store import SemanticHit
 from app.rag.pipeline import (
     RAGResponse,
-    answer_question,
-    INSUFFICIENT_MESSAGE,
+    answer_from_hits,
+    indexed_hits,
+    insufficient_response,
+    retrieve_hits,
+    answer_question as answer_question,
+    INSUFFICIENT_MESSAGE as INSUFFICIENT_MESSAGE,
 )
-
-
-class TextGenerator(Protocol):
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 class CoverageAssessment(BaseModel):
@@ -104,11 +102,8 @@ def build_coverage_prompt(
     )
 
 
-class EvidenceSufficiencyJudge:
+class EvidenceSufficiencyJudge(StructuredGenerator):
     """使用大模型评估证据覆盖程度。"""
-
-    def __init__(self, client: TextGenerator):
-        self.client = client
 
     def assess(
         self,
@@ -116,18 +111,10 @@ class EvidenceSufficiencyJudge:
         hits: list[SemanticHit],
     ) -> CoverageAssessment:
 
-        raw = self.client.generate(
-            build_coverage_prompt(question, hits)
+        return self.generate_checked(
+            build_coverage_prompt(question, hits), CoverageAssessment,
+            "证据充分性模型返回的JSON结构错误",
         )
-
-        try:
-            return CoverageAssessment.model_validate_json(
-                raw
-            )
-        except ValidationError as exc:
-            raise ValueError(
-                "证据充分性模型返回的JSON结构错误"
-            ) from exc
 
 
 class FixedRetriever:
@@ -154,43 +141,12 @@ def guarded_answer_question(
 ) -> RAGResponse:
     """先判断证据是否充分，再生成回答。"""
 
-    if not question.strip():
-        raise ValueError("用户问题不能为空")
-
-    if top_k < 1:
-        raise ValueError("top_k必须大于等于1")
-
-    if max_distance is not None:
-        if not math.isfinite(max_distance) or max_distance < 0:
-            raise ValueError("无效的距离阈值")
-
-    # 第一阶段：检索候选知识
-    hits = retriever.search(
-        question,
-        limit=top_k,
-    )
-
-    if max_distance is not None:
-        hits = [
-            hit for hit in hits
-            if hit.distance <= max_distance
-        ]
-
+    hits = retrieve_hits(question, retriever, top_k, max_distance, guarded=True)
     if not hits:
-        return RAGResponse(
-            answer=INSUFFICIENT_MESSAGE,
-            status="insufficient",
-            citations=[],
-        )
+        return insufficient_response()
 
-    # 第二阶段：独立判断证据能覆盖多少问题
     assessment = judge.assess(question, hits)
-
-    valid_ids = {
-        f"K{i}"
-        for i in range(1, len(hits) + 1)
-    }
-
+    valid_ids = indexed_hits(hits)
     selected_ids = set(
         assessment.relevant_evidence_ids
     )
@@ -206,11 +162,7 @@ def guarded_answer_question(
                 "none状态不应包含相关证据编号"
             )
 
-        return RAGResponse(
-            answer=INSUFFICIENT_MESSAGE,
-            status="insufficient",
-            citations=[],
-        )
+        return insufficient_response()
 
     if not selected_ids:
         raise ValueError(
@@ -233,20 +185,9 @@ def guarded_answer_question(
             "complete状态不能同时声明证据缺失"
         )
 
-    # 第三阶段：仅保留被判定相关的知识
-    selected_hits = [
-        hit
-        for index, hit in enumerate(hits, start=1)
-        if f"K{index}" in selected_ids
-    ]
-
-    # 第四阶段：复用第50课的回答生成代码
-    result = answer_question(
-        question=question,
-        retriever=FixedRetriever(selected_hits),
-        generator=generator,
-        top_k=len(selected_hits),
-    )
+    # Reindex only the accepted hits for generation, preserving retrieval order.
+    selected_hits = [hit for key, hit in valid_ids.items() if key in selected_ids]
+    result = answer_from_hits(question.strip(), selected_hits, generator)
 
     # 生成模型主动拒答时，保留更保守的结果
     if result.status == "insufficient":

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>成长工作台 · 离线速记</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f1f6f3;color:#183d32;font:16px/1.6 system-ui,sans-serif;margin:0}
+main{max-width:640px;margin:auto;padding:28px 18px}
+h1,h2,p{margin:0 0 12px}h1{font-size:27px}h2{font-size:18px}
+section{background:white;padding:20px;margin:18px 0;border:1px solid #dae6df;border-radius:18px}
+small,p{color:#49675d;font-size:14px}button,textarea,input{font:inherit;max-width:100%}
+textarea{width:100%;min-height:140px;border:1px solid #acc7bb;border-radius:12px;padding:12px;color:inherit}
+button{border:0;background:#176548;color:white;padding:10px 16px;border-radius:10px;cursor:pointer}
+.secondary{background:#e5f2ec;color:#16513e}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+article{border-top:1px solid #e9eeeb;padding:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#status{font-weight:600;color:#1c624b;min-height:22px}
+input{display:block;margin:8px 0 15px}button:focus-visible{outline:3px solid #8fc29c}
+</style>
+<main>
+<small>GROWTHMENTOR　/　离线采集</small>
+<h1>记下刚刚发生的事</h1>
+<p>内容只保存在此浏览器和你导出的文件中。桌面端确认采纳后才进入个人经历。</p>
+<section>
+<label for="note"><b>我做了什么，结果如何？</b></label>
+<textarea id="note" maxlength="4000" placeholder="例如，和团队对齐了项目验收标准，找到了两处遗漏。"></textarea>
+<div class="row"><small>可补充场景与感受</small><button id="add">加入离线记录</button></div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<section><h2 id="total">离线记录</h2><div id="list"></div></section>
+<section>
+<h2>带回工作台</h2>
+<p>在桌面“多端设备与同步”创建配对文件。选择该文件后导出，回到桌面导入同步包。完成核对前请保留记录。</p>
+<label for="key">配对文件（.gmkey）</label><input id="key" type="file" accept=".gmkey">
+<button id="send">导出同步包</button>
+</section>
+<p>同步包为明文，请妥善保存。配对文件应与同步包分开保管。更换浏览器、移动页面或清理浏览器数据可能影响离线记录。</p>
+</main>
+<script>
+"use strict";
+const hex=bytes=>Array.from(bytes,n=>n.toString(16).padStart(2,"0")).join("");
+async function packet(key,items){
+  if(!/^[0-9a-f]{64}$/.test(key.key)||!/^[0-9a-f]{32}$/.test(key.device)) throw Error("无效的配对文件");
+  const raw=Uint8Array.from(key.key.match(/../g),pair=>parseInt(pair,16));
+  const k=await crypto.subtle.importKey("raw",raw,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const payload=JSON.stringify({schema:"gm.capture.v1",device:key.device,items});
+  const signed=await crypto.subtle.sign("HMAC",k,new TextEncoder().encode(payload));
+  return {payload,signature:hex(new Uint8Array(signed))};
+}
+const el=id=>document.getElementById(id);
+const storageKey="gm.offline.notes.v1";
+let items=[];
+function show(message){el("status").textContent=message}
+function render(){
+  el("total").textContent="离线记录 · "+items.length;
+  el("list").replaceChildren();
+  for(const item of items){
+    const line=document.createElement("article"),remove=document.createElement("button");
+    const text=document.createElement("p"); text.textContent=item.text;
+    remove.className="secondary";remove.textContent="移除本机记录";
+    remove.onclick=()=>{if(confirm("已在桌面核对这条记录？移除后无法在本页恢复。")) persist(items.filter(other=>other.id!==item.id))};
+    line.append(text,remove);el("list").append(line);
+  }
+}
+function persist(next){
+  try{localStorage.setItem(storageKey,JSON.stringify(next))}
+  catch(e){show("本地存储不可用，请保留原文并检查浏览器权限。");return false}
+  items=next;render();return true;
+}
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");
+  if(!Array.isArray(saved)||saved.some(i=>typeof i.text!=="string"||!/^[a-f0-9]{32}$/.test(i.id))) throw Error();
+  items=saved;render();
+}catch(e){show("无法读取本机记录。请检查浏览器存储，原有内容不会被覆盖。");el("add").disabled=true}
+el("add").onclick=()=>{
+  const text=el("note").value.trim();
+  if(!text)return show("请先填写内容。");
+  if(items.length>=200)return show("本批已满，请先导出并在桌面核对。");
+  const id=hex(crypto.getRandomValues(new Uint8Array(16)));
+  if(persist([{id,text},...items])){el("note").value="";show("已保存在此浏览器。")}
+};
+el("send").onclick=async()=>{
+  if(!items.length)return show("还没有记录。");
+  const file=el("key").files[0];
+  if(!file||file.size>2048)return show("请选择桌面生成的配对文件。");
+  try{
+    const envelope=await packet(JSON.parse(await file.text()),items);
+    const blob=new Blob([JSON.stringify(envelope)],{type:"application/octet-stream"});
+    if(blob.size>8*1024*1024)return show("同步包过大，请缩小记录范围。");
+    const link=document.createElement("a");link.href=URL.createObjectURL(blob);
+    link.download="成长速记-"+Date.now()+".gmnotes";link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+    show("已请求下载，请检查文件。重复导入同一包不会重复采纳。");
+  }catch(e){show("导出失败，请检查配对文件或改用支持 Web Crypto 的浏览器。")}
+};
+</script>
+</html>

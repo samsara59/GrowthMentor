@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from app.ingestion.schema import DocumentRecord
@@ -8,8 +7,7 @@ from app.ingestion.image_reader import read_image
 
 
 def load_document(
-    file_path: str | Path,
-    ocr_fallback: bool = False
+    file_path: str | Path, ocr_fallback: bool = False, *, offline=False
 ) -> list[DocumentRecord]:
     """根据教材文件类型，调用相应的读取器。"""
 
@@ -18,9 +16,7 @@ def load_document(
 
     # 2. 检查文件
     if not path.is_file():
-        raise FileNotFoundError(
-            f"教材文件不存在或不是普通文件: {path}"
-        )
+        raise FileNotFoundError(f"教材文件不存在或不是普通文件: {path}")
 
     # 3. 获取扩展名并转换成小写
     suffix = path.suffix.lower()
@@ -36,15 +32,12 @@ def load_document(
 
     # 5. 检查是否支持当前文件格式
     if suffix not in readers:
-        raise ValueError(
-            f"不支持的教材格式: {suffix}"
-        )
+        raise ValueError(f"不支持的教材格式: {suffix}")
 
     # 6. 调用对应的读取器
     reader = readers[suffix]
 
-    # 只有 PDF 且明确开启 OCR 时，才传递额外参数
+    options = {"offline": True} if offline and suffix != ".docx" else {}
     if suffix == ".pdf" and ocr_fallback:
-        return reader(path, ocr_fallback=True)
-
-    return reader(path)
+        options["ocr_fallback"] = True
+    return reader(path, **options)

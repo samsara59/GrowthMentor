@@ -1,25 +1,18 @@
-
 import json
 
-from typing import Literal, Protocol
+from typing import Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
 )
 
+from app.core.contracts import TextGenerator as TextGenerator
+from app.core.structured_generation import StructuredGenerator
 from app.ingestion.schema import DocumentRecord
 from app.knowledge.schema import KnowledgeItem
 from app.knowledge.evidence_validator import validate_knowledge
-
-
-class TextGenerator(Protocol):
-    """提供统一文本生成接口。"""
-
-    def generate(self, prompt: str) -> str:
-        ...
 
 
 class SemanticJudgment(BaseModel):
@@ -79,11 +72,8 @@ def build_semantic_prompt(item: KnowledgeItem) -> str:
     )
 
 
-class SemanticValidator:
+class SemanticValidator(StructuredGenerator):
     """基于大模型的知识语义支持核验器。"""
-
-    def __init__(self, client: TextGenerator):
-        self.client = client
 
     def validate(
         self,
@@ -97,21 +87,7 @@ class SemanticValidator:
                 "原文引用核验未通过，不能进行语义判断"
             )
 
-        # 2. 构造语义判断提示词
-        prompt = build_semantic_prompt(item)
-
-        # 3. 调用模型
-        raw_output = self.client.generate(prompt)
-
-        # 4. 验证模型返回结构
-        try:
-            judgment = SemanticJudgment.model_validate_json(
-                raw_output
-            )
-
-        except ValidationError as exc:
-            raise ValueError(
-                "语义核验模型返回的 JSON 格式不正确"
-            ) from exc
-
-        return judgment
+        return self.generate_checked(
+            build_semantic_prompt(item), SemanticJudgment,
+            "语义核验模型返回的 JSON 格式不正确",
+        )

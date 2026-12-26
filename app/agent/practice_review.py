@@ -1,7 +1,6 @@
 
 """基于用户真实实践日志的证据复盘，不自动写入长期记忆。"""
 
-import json
 from statistics import mean
 from typing import Any
 
@@ -9,8 +8,9 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    ValidationError,
 )
+
+from app.core.structured_generation import JsonWorker
 
 
 # ============================================
@@ -137,7 +137,7 @@ def descriptive_facts(
 # 3. 使用LLM分析实践，而不是硬编码结论
 # ============================================
 
-class PracticeReviewService:
+class PracticeReviewService(JsonWorker):
 
     SYSTEM = """
 你是长期成长导师的实践反馈分析器。
@@ -184,26 +184,13 @@ confirmation_question邀请用户
 不能擅自写入长期记忆。
 """
 
-    def __init__(
-        self,
-        model,
-        attempts: int = 2,
-    ):
+    retry_key = "上一轮校验错误"
 
-        if (
-            type(attempts) is not int
-            or not 1 <= attempts <= 3
-        ):
-            raise ValueError(
-                "attempts必须为1到3"
-            )
+    def __init__(self, model, attempts: int = 2):
+        super().__init__(model, attempts, attempts_error="attempts必须为1到3")
 
-        self.model = model
-        self.attempts = attempts
-
-    # ========================================
-    # 4. 输入真实实践方案和日志
-    # ========================================
+    def _error_messages(self, attempt, message):
+        return f"第{attempt}次：{message}", message
 
     def analyze(
         self,
@@ -357,102 +344,19 @@ confirmation_question邀请用户
             ),
         }
 
-        errors = []
+        def validate(raw) -> FeedbackReview:
+            review = FeedbackReview.model_validate(raw)
+            for field in ("observed_log_ids", "supporting_log_ids", "counter_log_ids"):
+                if any(type(v) is not int or v not in ids for v in getattr(review, field)):
+                    raise ValueError(f"{field}引用了不存在的日志ID")
+            if {arms[v] for v in review.observed_log_ids} != {"A", "B"}:
+                raise ValueError("observed_log_ids必须包含A和B双方日志")
+            for item in review.alternative_explanations + review.uncertainties:
+                if not isinstance(item, str) or not item.strip():
+                    raise ValueError("替代解释或不确定性不得为空")
+            return review
 
-        # ====================================
-        # 7. Gemma 3生成解释，失败则有限重试
-        # ====================================
-
-        for attempt in range(
-            1,
-            self.attempts + 1,
-        ):
-
-            try:
-
-                raw = self.model.generate_json(
-                    self.SYSTEM,
-
-                    json.dumps(
-                        context,
-                        ensure_ascii=False,
-                    ),
-
-                    REVIEW_SCHEMA,
-                )
-
-                review = (
-                    FeedbackReview.model_validate(
-                        raw
-                    )
-                )
-
-                # 检查模型是否引用真实存在的日志
-                for field in (
-                    "observed_log_ids",
-                    "supporting_log_ids",
-                    "counter_log_ids",
-                ):
-
-                    referenced = getattr(
-                        review,
-                        field,
-                    )
-
-                    if any(
-                        type(v) is not int
-                        or v not in ids
-                        for v in referenced
-                    ):
-                        raise ValueError(
-                            f"{field}引用了"
-                            "不存在的日志ID"
-                        )
-
-                # 观察差异必须涉及双方
-                if {
-                    arms[v]
-                    for v in review.observed_log_ids
-                } != {"A", "B"}:
-
-                    raise ValueError(
-                        "observed_log_ids必须"
-                        "包含A和B双方日志"
-                    )
-
-                for item in (
-                    review.alternative_explanations
-                    + review.uncertainties
-                ):
-
-                    if (
-                        not isinstance(item, str)
-                        or not item.strip()
-                    ):
-                        raise ValueError(
-                            "替代解释或不确定性"
-                            "不得为空"
-                        )
-
-                return review
-
-            except (
-                ValueError,
-                TypeError,
-                ValidationError,
-            ) as exc:
-
-                message = str(exc)[:300]
-
-                errors.append(
-                    f"第{attempt}次：{message}"
-                )
-
-                context["上一轮校验错误"] = (
-                    message
-                )
-
-        raise ValueError(
-            "实践复盘未通过结构或证据编号校验。"
-            + " | ".join(errors)
+        return self._generate(
+            context, REVIEW_SCHEMA, validate,
+            limit=300, failure="实践复盘未通过结构或证据编号校验。",
         )

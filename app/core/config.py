@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Mapping
 
 from app.core.exceptions import ConfigurationError
+from app.core.paths import get_data_dir, get_project_root
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = get_project_root()
 
 
 def read_int(
@@ -61,7 +62,7 @@ class AppConfig:
 
         env = os.environ if environ is None else environ
 
-        data_dir = PROJECT_ROOT / "data"
+        data_dir = get_data_dir(root=PROJECT_ROOT, environ=env)
 
         chat_model = env.get(
             "GM_CHAT_MODEL",

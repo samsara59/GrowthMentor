@@ -1,4 +1,5 @@
 from app.agent.response_validation import GroundedResponseValidator
+from app.core.paths import get_data_dir
 from app.core.ollama_nli_adapter import OllamaNLIAdapter
 
 """第68课：成长对话、实践确认、反馈及回顾。"""
@@ -16,6 +17,8 @@ from app.agent.adaptive_mentor import (
     OllamaJsonModel,
     ChatEntry,
 )
+
+from app.brain.execution_adapter import execute_mentor_turn
 
 from app.agent.dialogue_strategy import (
     build_growth_view,
@@ -45,6 +48,7 @@ from app.memory.growth_store import (
 )
 
 from app.memory.practice_store import PracticeStore
+from app.brain.memory_context import BrainMemoryAdapter
 
 from app.core.model_provider import provider_from_env
 from app.core.mentor_model_adapter import MentorModelAdapter
@@ -54,7 +58,7 @@ from app.programs.catalog import build_program_catalog
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DB = ROOT / "data" / "user_memory.db"
+DB = get_data_dir(root=ROOT) / "user_memory.db"
 
 st.set_page_config(
     page_title="GrowthMentor-Agent",
@@ -1109,34 +1113,34 @@ def main():
 
         try:
 
-            state.confirmed_notes = (
-                [
-                    {
-                        "category": n["category"],
-                        "text": n["content"],
-                    }
-                    for n in notes[-5:]
-                ]
-
-                + practices.reflection_context(
-                    sid,
-                    limit=6,
-                )
-
-                if save
-                else []
+            memory_adapter = BrainMemoryAdapter(
+                memory,
+                practices,
             )
+
+            brain_memory = memory_adapter.load_context(
+                session_id=sid,
+                allow_persistent_memory=save,
+            )
+
+            # Keep confirmed facts and practice observations separate.
+            state.confirmed_notes = brain_memory.confirmed_notes
+            state.practice_context = brain_memory.practice_context
 
             with st.spinner(
                 "Gemma 3正在结合对话、"
                 "记忆和实践反馈决策……"
             ):
 
-                new_state, turn = (
-                    mentor.reply(
-                        state,
-                        user_message,
-                    )
+                new_state, turn = execute_mentor_turn(
+                    mentor,
+                    state,
+                    user_message,
+                    session_id=sid,
+                    mode=os.getenv(
+                        'GROWTH_MENTOR_EXECUTOR',
+                        'legacy',
+                    ).strip().lower(),
                 )
 
             save_turn(

@@ -1,11 +1,11 @@
 
 """从已建立的教材原文集合检索，缺失时显式停用。"""
 
-import json
 import os
-import urllib.request
 
 from pathlib import Path
+
+from app.core.paths import get_books_dir, get_data_dir
 
 
 COLLECTION = "growthmentor_source_chunks_v1"
@@ -29,152 +29,48 @@ class LocalSourceSearch:
         self.model = model
 
         self.base_url = (
-            base_url
-            or os.getenv(
-                "GROWTH_OLLAMA_URL",
-                "http://127.0.0.1:11434",
-            )
+            base_url or os.getenv("GROWTH_OLLAMA_URL", "http://127.0.0.1:11434")
         ).rstrip("/")
+        from app.modeling.gateway import ModelGateway
+        from app.modeling.providers import OllamaProvider, OpenAICompatibleProvider
+        api_base = os.getenv("EMBEDDING_BASE_URL") or os.getenv("GM_API_BASE_URL") or None
+        api_key = os.getenv("EMBEDDING_API_KEY") or os.getenv("GM_API_KEY") or os.getenv("OPENAI_API_KEY") or None
+        api_model = os.getenv("EMBEDDING_MODEL_NAME") or os.getenv("GM_API_EMBEDDING_MODEL") or "text-embedding-3-small"
+        self._gateway = ModelGateway({
+            "ollama": OllamaProvider(base_url=self.base_url, default_model=model),
+            "api": OpenAICompatibleProvider(base_url=api_base, api_key=api_key, default_model=api_model),
+        })
 
     # ========================================
     # 2. 把检索问题转换为向量
     # ========================================
 
-    def _embed_openai(self, text: str) -> list[float]:
-        """
-        OpenAI-compatible embedding endpoint.
-        The index must use the same embedding model.
-        """
-        base_url = os.getenv(
-            "EMBEDDING_BASE_URL", ""
-        ).strip().rstrip("/")
-
-        model_name = os.getenv(
-            "EMBEDDING_MODEL_NAME", ""
-        ).strip()
-
-        api_key = os.getenv(
-            "EMBEDDING_API_KEY", ""
+    def _embed_openai(
+        self, text: str, *, cloud_consent: bool = False, redacted: bool = False
+    ) -> list[float]:
+        """Explicitly consented/redacted API embedding; never selected implicitly."""
+        if not cloud_consent or not redacted:
+            raise PermissionError(
+                "云端向量化需要调用方显式提供 cloud_consent=True 和 redacted=True"
+            )
+        model_name = os.getenv("EMBEDDING_MODEL_NAME") or os.getenv("GM_API_EMBEDDING_MODEL") or "text-embedding-3-small"
+        vectors = self._gateway.embed(
+            [text], routing_mode="cloud_redacted_only", preferred_model=model_name,
+            cloud_consent=True, redacted=True, privacy_scope="private_synced",
         )
-
-        if not base_url or not model_name:
-            raise ValueError(
-                "Set EMBEDDING_BASE_URL and EMBEDDING_MODEL_NAME"
-            )
-
-        headers = {
-            "Content-Type": "application/json",
-        }
-
-        if api_key:
-            headers["Authorization"] = (
-                "Bearer " + api_key
-            )
-
-        payload = {
-            "model": model_name,
-            "input": text,
-        }
-
-        request = urllib.request.Request(
-            base_url + "/embeddings",
-            data=json.dumps(
-                payload,
-                ensure_ascii=False,
-            ).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-
-        with urllib.request.urlopen(
-            request,
-            timeout=60,
-        ) as response:
-            result = json.load(response)
-
-        data = result.get("data")
-
-        if (
-            not isinstance(data, list)
-            or len(data) != 1
-            or not isinstance(data[0], dict)
-        ):
-            raise RuntimeError(
-                "Embedding API returned invalid data"
-            )
-
-        vector = data[0].get("embedding")
-
-        if (
-            not isinstance(vector, list)
-            or not vector
-            or any(
-                type(value) not in (int, float)
-                for value in vector
-            )
-        ):
-            raise RuntimeError(
-                "Embedding API returned invalid vector"
-            )
-
-        return vector
+        return vectors[0]
 
     def _embed(
-        self,
-        text: str,
+        self, text: str, *, cloud_consent: bool = False, redacted: bool = False
     ) -> list[float]:
-
-        backend = os.getenv(
-            "GROWTH_EMBEDDING_BACKEND",
-            "ollama",
-        ).strip().lower()
-
+        backend = os.getenv("GROWTH_EMBEDDING_BACKEND", "ollama").strip().lower()
         if backend == "openai":
-            return self._embed_openai(text)
-
+            return self._embed_openai(text, cloud_consent=cloud_consent, redacted=redacted)
         if backend != "ollama":
-            raise ValueError(
-                "Unsupported embedding backend: " + backend
-            )
-
-        request = urllib.request.Request(
-            self.base_url + "/api/embed",
-
-            data=json.dumps({
-                "model": self.model,
-                "input": [text],
-
-                "options": {
-                    "num_gpu": 0,
-                },
-            }).encode("utf-8"),
-
-            headers={
-                "Content-Type": "application/json"
-            },
-
-            method="POST",
-        )
-
-        with urllib.request.urlopen(
-            request,
-            timeout=300,
-        ) as response:
-
-            raw = json.load(response)
-
-        vectors = raw.get("embeddings")
-
-        if (
-            not isinstance(vectors, list)
-            or len(vectors) != 1
-        ):
-
-            raise RuntimeError(
-                "Embedding返回数量异常"
-            )
-
-        return vectors[0]
+            raise ValueError("Unsupported embedding backend: " + backend)
+        return self._gateway.embed(
+            [text], routing_mode="local_only", preferred_model=self.model
+        )[0]
 
     # ========================================
     # 3. 通过Chroma检索教材原文
@@ -184,6 +80,9 @@ class LocalSourceSearch:
         self,
         query: str,
         limit: int = 3,
+        *,
+        cloud_consent: bool = False,
+        query_redacted: bool = False,
     ) -> list[dict]:
 
         if (
@@ -202,7 +101,7 @@ class LocalSourceSearch:
 
         raw = self.collection.query(
             query_embeddings=[
-                self._embed(query)
+                self._embed(query, cloud_consent=cloud_consent, redacted=query_redacted)
             ],
 
             n_results=min(
@@ -328,11 +227,7 @@ def connect_source_search(
     root: Path,
 ) -> str:
 
-    folder = (
-        Path(root)
-        / "data"
-        / "chroma"
-    )
+    folder = get_data_dir(root=root) / "chroma"
 
     if not folder.is_dir():
 
@@ -364,7 +259,7 @@ def connect_source_search(
             collection
         )
 
-        books_dir = Path(root) / "books"
+        books_dir = get_books_dir(root=root)
 
         def checked_search(query: str, limit: int = 3):
             results = backend.search(

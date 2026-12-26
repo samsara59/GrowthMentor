@@ -1,0 +1,303 @@
+{
+  "schema": "GM61.NativeVisual.v28",
+  "baseline_html_sha256": "566c52379681e6681a18622e61c328fd62c555e4fc26595f610d4dccddcc714d",
+  "page_blueprints": {
+    "growth.growth_map": {
+      "layout": "relationship",
+      "visual_title": "经历—经验—方法网络",
+      "boundary": "关联未经证据验证时，不绘制关系线"
+    },
+    "growth.profile": {
+      "layout": "profile",
+      "visual_title": "个人认知档案",
+      "boundary": "区分本人资料、来源记录与模型推断"
+    },
+    "growth.life_timeline": {
+      "layout": "timeline",
+      "visual_title": "人生阶段与关键经历",
+      "boundary": "按真实日期多轨排列，不把聊天时间当事件日期"
+    },
+    "growth.work_experience": {
+      "layout": "career",
+      "visual_title": "职业与研究发展路径",
+      "boundary": "岗位阶段与项目经历分开呈现"
+    },
+    "growth.experience_detail": {
+      "layout": "evidence",
+      "visual_title": "经历事实与证据链",
+      "boundary": "从事件到反思的所有引用必须可追溯"
+    },
+    "growth.strengths": {
+      "layout": "strength",
+      "visual_title": "优势证据与职业情境",
+      "boundary": "候选优势不等于正式测评结果"
+    },
+    "growth.growth_experiment": {
+      "layout": "pipeline",
+      "visual_title": "成长实验与反馈",
+      "boundary": "假设、行动、观察、独立验证"
+    },
+    "growth.code": {
+      "layout": "quadrants",
+      "visual_title": "CODE 人生管理四域",
+      "boundary": "知识、实践与反思按来源索引，不重复创造事实"
+    },
+    "growth.knowledge_methods": {
+      "layout": "taxonomy",
+      "visual_title": "方法金字塔与迁移",
+      "boundary": "来源→问题→方法→边界→再验证"
+    },
+    "growth.personal_errors": {
+      "layout": "errorbook",
+      "visual_title": "个人错题闭环",
+      "boundary": "症状→根因→修复→回归→防复发"
+    },
+    "growth.personal_reflections": {
+      "layout": "timeline",
+      "visual_title": "个人反思与改进轨迹",
+      "boundary": "事实、判断和下一次验证区分"
+    },
+    "projects.project_overview": {
+      "layout": "portfolio",
+      "visual_title": "项目组合驾驶舱",
+      "boundary": "项目状态以项目仓库为准"
+    },
+    "projects.project_charter": {
+      "layout": "pipeline",
+      "visual_title": "立项与范围澄清",
+      "boundary": "未有正式立项记录时仅展示规划流程"
+    },
+    "projects.project_command": {
+      "layout": "command",
+      "visual_title": "项目指挥中心",
+      "boundary": "按项目证据组织决策、任务、风险、成果"
+    },
+    "projects.project_timeline": {
+      "layout": "timeline",
+      "visual_title": "项目事件时间线",
+      "boundary": "严格使用来源记录的事件时间"
+    },
+    "projects.project_tasks": {
+      "layout": "gantt",
+      "visual_title": "任务依赖与里程碑",
+      "boundary": "起止时间缺失时不生成甘特条"
+    },
+    "projects.project_decisions": {
+      "layout": "matrix",
+      "visual_title": "项目决策与权衡",
+      "boundary": "证据、选项和取舍依据并列显示"
+    },
+    "projects.project_risks": {
+      "layout": "matrix",
+      "visual_title": "风险与问题登记",
+      "boundary": "没有真实风险记录时显示空状态"
+    },
+    "projects.project_deliverables": {
+      "layout": "gallery",
+      "visual_title": "成果与交付物库",
+      "boundary": "候选成果不等于已验收交付"
+    },
+    "projects.project_evidence": {
+      "layout": "reader",
+      "visual_title": "项目资料与证据",
+      "boundary": "目录—记录—原始来源三栏"
+    },
+    "projects.project_errors": {
+      "layout": "errorbook",
+      "visual_title": "项目问题与回归",
+      "boundary": "与个人错题本关联但不复制事实"
+    },
+    "projects.project_reflections": {
+      "layout": "timeline",
+      "visual_title": "项目复盘与迁移",
+      "boundary": "保留项目和来源标识"
+    },
+    "projects.cross_project_experience": {
+      "layout": "relationship",
+      "visual_title": "跨项目经验迁移图",
+      "boundary": "无显式证据不连线"
+    },
+    "autonomous.task_center": {
+      "layout": "queue",
+      "visual_title": "自主任务调度队列",
+      "boundary": "未接入工作队列时不生成任务"
+    },
+    "autonomous.ai_employees": {
+      "layout": "org",
+      "visual_title": "AI 员工组织关系",
+      "boundary": "调度节点与员工节点分层，Skill 是挂载能力"
+    },
+    "autonomous.workflow_designer": {
+      "layout": "pipeline",
+      "visual_title": "工作流节点与依赖设计",
+      "boundary": "流程示意不代表已执行"
+    },
+    "autonomous.live_execution": {
+      "layout": "console",
+      "visual_title": "实时执行六阶段流水线",
+      "boundary": "仅显示真实 run_id 和执行证据"
+    },
+    "autonomous.execution_trace": {
+      "layout": "waterfall",
+      "visual_title": "工具调用与执行时间瀑布",
+      "boundary": "原始聊天记录不能冒充工具调用"
+    },
+    "autonomous.quality_recovery": {
+      "layout": "tree",
+      "visual_title": "故障诊断与异常恢复树",
+      "boundary": "故障—隔离—修复—回归闭环"
+    },
+    "autonomous.delivery_center": {
+      "layout": "gallery",
+      "visual_title": "工作成果与交付中心",
+      "boundary": "区分生成中、待审核与已验收"
+    },
+    "knowledge_data.knowledge_overview": {
+      "layout": "portfolio",
+      "visual_title": "知识资产组织视图",
+      "boundary": "所有馆藏来源有独立 ID"
+    },
+    "knowledge_data.data_source_catalog": {
+      "layout": "reader",
+      "visual_title": "数据来源与目录",
+      "boundary": "来源文件、授权和解析状态分开"
+    },
+    "knowledge_data.ingestion_workbench": {
+      "layout": "pipeline",
+      "visual_title": "多格式导入流水线",
+      "boundary": "导入只是流程设计，未显示执行时不声称完成"
+    },
+    "knowledge_data.library": {
+      "layout": "reader",
+      "visual_title": "知识图书馆",
+      "boundary": "分类—馆藏索引—原文阅读"
+    },
+    "knowledge_data.theory_history": {
+      "layout": "matrix",
+      "visual_title": "理论与历史对照",
+      "boundary": "观点与原始文献证据并列"
+    },
+    "knowledge_data.evidence_center": {
+      "layout": "evidence",
+      "visual_title": "统一证据中心",
+      "boundary": "原文位置、哈希与状态不可省略"
+    },
+    "knowledge_data.lineage_quality": {
+      "layout": "lineage",
+      "visual_title": "数据来源与血缘",
+      "boundary": "仅绘制有来源 ID 的关系"
+    },
+    "skills.skill_overview": {
+      "layout": "relationship",
+      "visual_title": "Skill 能力网络",
+      "boundary": "仅展示真实注册的 Skill 与授权员工"
+    },
+    "skills.skill_registry": {
+      "layout": "reader",
+      "visual_title": "Skill 注册与详情",
+      "boundary": "版本状态以真实 Registry 为准"
+    },
+    "skills.skill_workshop": {
+      "layout": "pipeline",
+      "visual_title": "Skill 构建工作台",
+      "boundary": "需求→复用搜索→构建→测试→发布"
+    },
+    "skills.skill_sandbox": {
+      "layout": "matrix",
+      "visual_title": "Skill 沙箱测试矩阵",
+      "boundary": "未运行测试时不显示 PASS"
+    },
+    "skills.skill_quality": {
+      "layout": "waterfall",
+      "visual_title": "Skill 执行质量",
+      "boundary": "运行证据与时延指标分开"
+    },
+    "skills.skill_errors": {
+      "layout": "errorbook",
+      "visual_title": "Skill 问题闭环",
+      "boundary": "Skill 的失败实例必须保留 run_id"
+    },
+    "skills.skill_reflections": {
+      "layout": "timeline",
+      "visual_title": "Skill 经验反思",
+      "boundary": "问题、改进、复测对应证据"
+    },
+    "skills.skill_versions": {
+      "layout": "version",
+      "visual_title": "Skill 版本分支与发布",
+      "boundary": "没有 Registry 版本不得填充示例"
+    },
+    "rsi.rsi_overview": {
+      "layout": "loop",
+      "visual_title": "RSI 证据闭环",
+      "boundary": "观察→诊断→实验→独立评测→发布"
+    },
+    "rsi.cross_domain_feedback": {
+      "layout": "matrix",
+      "visual_title": "跨域反馈矩阵",
+      "boundary": "反馈记录不等于模型变好"
+    },
+    "rsi.root_cause": {
+      "layout": "relationship",
+      "visual_title": "根因与证据关系",
+      "boundary": "未知因果不绘制臆测关系线"
+    },
+    "rsi.candidate_lab": {
+      "layout": "matrix",
+      "visual_title": "Champion / Candidate 对照",
+      "boundary": "不以开发集指标替代独立评测"
+    },
+    "rsi.evolution_tracks": {
+      "layout": "tracks",
+      "visual_title": "五条进化轨道",
+      "boundary": "区分候选、接受、回滚和未验证"
+    },
+    "rsi.independent_eval": {
+      "layout": "matrix",
+      "visual_title": "独立评测实验室",
+      "boundary": "冻结留出集、样本量及可复现记录"
+    },
+    "rsi.release_rollback": {
+      "layout": "timeline",
+      "visual_title": "发布、观察与回滚",
+      "boundary": "必须有发布事件和恢复证据"
+    },
+    "settings.system_status": {
+      "layout": "topology",
+      "visual_title": "本地运行服务状态",
+      "boundary": "未探测到的服务不显示在线"
+    },
+    "settings.model_gateway": {
+      "layout": "topology",
+      "visual_title": "本地与云端模型路由",
+      "boundary": "路由示意不表示 API 已授权"
+    },
+    "settings.tool_connectors": {
+      "layout": "topology",
+      "visual_title": "MCP 与工具连接器",
+      "boundary": "工具注册和可执行权限区分"
+    },
+    "settings.device_sync": {
+      "layout": "topology",
+      "visual_title": "多端设备与同步",
+      "boundary": "未经连接确认的终端不作为在线节点"
+    },
+    "settings.privacy": {
+      "layout": "matrix",
+      "visual_title": "隐私与权限矩阵",
+      "boundary": "未授权默认不可用"
+    },
+    "settings.storage_backup": {
+      "layout": "reader",
+      "visual_title": "本地存储与备份索引",
+      "boundary": "不自动读写数据库或备份"
+    },
+    "settings.system_logs": {
+      "layout": "waterfall",
+      "visual_title": "运行日志与诊断时间线",
+      "boundary": "优先真实事件时间和来源"
+    }
+  },
+  "baseline_html_path": "app/desktop/resources/GrowthMentor_60Page_Reference.html",
+  "baseline_html_verified_utc": "2026-11-26"
+}

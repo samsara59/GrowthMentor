@@ -1,10 +1,10 @@
-
 import json
+import re
 
-from typing import Protocol, Sequence
+from typing import Sequence
 
-from pydantic import ValidationError
-
+from app.assessment.retry import RetryingAssessor
+from app.core.contracts import ExperienceLike, TextGenerator as TextGenerator
 from app.assessment.schema import AssessmentDraft
 
 from app.assessment.cross_schema import (
@@ -17,15 +17,26 @@ from app.assessment.cross_schema import (
 # 1. 定义输入接口
 # ==============================================
 
-class ExperienceLike(Protocol):
-    situation: str
-    action: str
-    outcome: str
 
 
-class TextGenerator(Protocol):
-    def generate(self, prompt: str) -> str:
-        ...
+
+
+def split_evidence_sentences(text: str) -> list[str]:
+    """将行动或结果切分为可引用的原文句子。"""
+
+    if not isinstance(text, str) or not text.strip():
+        return []
+
+    parts = re.split(
+        r"(?<=[。！？!?；;])\s*|\r?\n+",
+        text.strip(),
+    )
+
+    return [
+        part.strip()
+        for part in parts
+        if part.strip()
+    ]
 
 
 # ==============================================
@@ -64,6 +75,28 @@ def build_cross_prompt(
                 "situation": experience.situation,
                 "action": experience.action,
                 "outcome": experience.outcome,
+                "action_sentences": [
+                    {
+                        "index": index,
+                        "text": sentence,
+                    }
+                    for index, sentence in enumerate(
+                        split_evidence_sentences(
+                            experience.action
+                        )
+                    )
+                ],
+                "outcome_sentences": [
+                    {
+                        "index": index,
+                        "text": sentence,
+                    }
+                    for index, sentence in enumerate(
+                        split_evidence_sentences(
+                            experience.outcome
+                        )
+                    )
+                ],
                 "previous_hypotheses": previous_hypotheses,
             }
         )
@@ -78,10 +111,12 @@ def build_cross_prompt(
 
         "严格规则：\n"
         "1. 不得凭一次经历确认稳定优势。\n"
-        "2. 只能引用用户提供的action或outcome原话。\n"
+        "2. 只能从action_sentences或outcome_sentences中选择证据。\n"
         "3. experience_number必须使用输入中的编号。\n"
-        "4. quote必须逐字复制对应字段的连续原文。\n"
-        "5. 每个candidate的supports至少来自"
+        "4. quote字段填写句子编号标记，如S0、S1，不要复制原文。\n"
+        "5. 编号从0开始，对应所选经历及source_field的句子列表。\n"
+        "6. supports和possible_counterevidence都必须使用该编号规则。\n"
+        "7. 每个candidate的supports至少来自"
         "两个不同的experience_number。\n"
         "6. 同一经历的两句话不能替代"
         "两条不同经历的证据。\n"
@@ -129,24 +164,17 @@ def build_cross_prompt(
 # 3. 跨经历分析器
 # ==============================================
 
-class CrossExperienceAssessor:
+class CrossExperienceAssessor(RetryingAssessor):
 
-    def __init__(
-        self,
-        client: TextGenerator,
-        max_attempts: int = 2,
-    ):
-        if (
-            isinstance(max_attempts, bool)
-            or not isinstance(max_attempts, int)
-            or max_attempts < 1
-        ):
-            raise ValueError(
-                "max_attempts必须是正整数"
-            )
-
-        self.client = client
-        self.max_attempts = max_attempts
+    invalid_attempts_message = "max_attempts必须是正整数"
+    model_label = "跨经历"
+    empty_result_message = "跨经历分析未产生有效报告"
+    validation_failure = "跨经历报告未通过验证。已尝试{attempt}次。最后错误：{error}"
+    retry_hint = (
+        "\n\n【上次验证失败】\n{error}\n请重新生成完整JSON。"
+        "必须使用输入里的真实经历编号和逐字复制的原文。"
+        "没有跨经历重复证据时，返回空candidates列表。"
+    )
 
     def assess(
         self,
@@ -174,70 +202,124 @@ class CrossExperienceAssessor:
                 "经历与单经历分析数量不一致"
             )
 
-        base_prompt = build_cross_prompt(
-            experiences,
-            assessments,
-        )
+        def validate(raw: str) -> CrossAssessmentDraft:
+            resolved = self._resolve_sentence_markers(raw, experiences)
+            result = CrossAssessmentDraft.model_validate_json(resolved)
+            self._validate_evidence(experiences, result)
+            return result
 
-        prompt = base_prompt
-
-        for attempt in range(
-            1,
-            self.max_attempts + 1,
-        ):
-
-            # 第一步：调用Gemma 3
-            try:
-                raw = self.client.generate(prompt)
-
-            except Exception as exc:
-                raise RuntimeError(
-                    "跨经历模型调用失败："
-                    f"{type(exc).__name__}: {exc}"
-                ) from exc
-
-            # 第二步：结构验证和证据检查
-            try:
-                result = (
-                    CrossAssessmentDraft.model_validate_json(
-                        raw
-                    )
-                )
-
-                self._validate_evidence(
-                    experiences,
-                    result,
-                )
-
-                return result
-
-            except (ValidationError, ValueError) as exc:
-
-                if attempt == self.max_attempts:
-                    raise ValueError(
-                        "跨经历报告未通过验证。"
-                        f"已尝试{attempt}次。"
-                        f"最后错误：{exc}"
-                    ) from exc
-
-                # 反馈实际验证错误，让模型修正一次
-                prompt = (
-                    base_prompt
-                    + "\n\n【上次验证失败】\n"
-                    + str(exc)[:1000]
-                    + "\n请重新生成完整JSON。"
-                    + "必须使用输入里的真实经历编号"
-                    + "和逐字复制的原文。"
-                    + "没有跨经历重复证据时，"
-                    + "返回空candidates列表。"
-                )
-
-        raise RuntimeError(
-            "跨经历分析未产生有效报告"
-        )
+        return self._generate_validated(build_cross_prompt(experiences, assessments), validate)
 
     # ==========================================
-    # 4. 验证跨经历证据
+    # 4. 将模型选择的句子编号还原为用户原文
+    # ==========================================
+
+    @staticmethod
+    def _resolve_sentence_markers(
+        raw: str,
+        experiences: Sequence[ExperienceLike],
+    ) -> str:
+
+        try:
+            payload = json.loads(raw)
+        except (TypeError, json.JSONDecodeError):
+            return raw
+
+        if not isinstance(payload, dict):
+            return raw
+
+        candidates = payload.get("candidates")
+
+        if not isinstance(candidates, list):
+            return raw
+
+        for candidate in candidates:
+
+            if not isinstance(candidate, dict):
+                continue
+
+            for group in (
+                "supports",
+                "possible_counterevidence",
+            ):
+
+                evidences = candidate.get(group)
+
+                if not isinstance(evidences, list):
+                    continue
+
+                for evidence in evidences:
+
+                    if not isinstance(evidence, dict):
+                        continue
+
+                    marker = evidence.get("quote")
+
+                    if not isinstance(marker, str):
+                        continue
+
+                    match = re.fullmatch(
+                        r"S(\d+)",
+                        marker.strip(),
+                    )
+
+                    if match is None:
+                        continue
+
+                    number = evidence.get(
+                        "experience_number"
+                    )
+
+                    if (
+                        isinstance(number, bool)
+                        or not isinstance(number, int)
+                        or not 1 <= number <= len(experiences)
+                    ):
+                        raise ValueError(
+                            f"无效的经历编号：{number}"
+                        )
+
+                    source_field = evidence.get(
+                        "source_field"
+                    )
+
+                    if source_field not in (
+                        "action",
+                        "outcome",
+                    ):
+                        raise ValueError(
+                            f"无效的证据字段：{source_field}"
+                        )
+
+                    experience = experiences[number - 1]
+
+                    sentences = split_evidence_sentences(
+                        getattr(experience, source_field)
+                    )
+
+                    sentence_index = int(
+                        match.group(1)
+                    )
+
+                    if sentence_index >= len(sentences):
+                        raise ValueError(
+                            f"经历{number}的{source_field}"
+                            f"不存在句子编号S{sentence_index}"
+                        )
+
+                    # 使用用户原始文字替换模型生成的编号
+                    evidence["quote"] = sentences[
+                        sentence_index
+                    ]
+
+        return json.dumps(
+            payload,
+            ensure_ascii=False,
+        )
+
+
+    # ==========================================
+    # 5. 验证跨经历证据
     # ==========================================
 
     @staticmethod

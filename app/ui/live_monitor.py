@@ -32,7 +32,7 @@ class GraphLike(Protocol):
         self,
         inputs: dict,
         *,
-        stream_mode: str,
+        stream_mode: str | list[str],
     ) -> Iterator[dict]:
         ...
 
@@ -52,6 +52,7 @@ class NodeProgress:
 
     saved: bool
     elapsed_seconds: float
+    status: str = "completed"
 
 
 # ============================================
@@ -113,13 +114,46 @@ def stream_turn(
     # 6. 从LangGraph逐个读取完成事件
     # ========================================
 
-    for chunk in graph.stream(
+    for event in graph.stream(
         {
             "message": message,
             "session_id": session_id,
         },
-        stream_mode="updates",
+        stream_mode=["updates", "custom"],
     ):
+
+        # Multi-mode streams yield (mode, data) tuples.
+        # Plain dictionaries remain supported for existing fake graphs.
+        if isinstance(event, tuple) and len(event) == 2:
+            mode, chunk = event
+        else:
+            mode, chunk = "updates", event
+
+        if mode == "custom":
+            if not isinstance(chunk, dict):
+                raise TypeError("自定义进度事件必须是字典")
+
+            if chunk.get("growth_event") != "node_started":
+                continue
+
+            node = chunk.get("node")
+
+            if not isinstance(node, str) or node not in valid_nodes:
+                raise ValueError(f"未知的开始事件节点：{node}")
+
+            yield NodeProgress(
+                node=node,
+                path=tuple(visited),
+                route=route,
+                reply=reply,
+                saved=False,
+                elapsed_seconds=perf_counter() - start,
+                status="running",
+            )
+            continue
+
+        if mode != "updates":
+            continue
 
         if not isinstance(chunk, dict):
             raise TypeError(

@@ -1,12 +1,12 @@
 
 """只读检查本地教材、SQLite与Chroma。"""
 
+from app.core.sqlite_utils import readonly_sqlite
 import json
 import re
 import sqlite3
 
 from collections import Counter
-from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable
 
@@ -227,12 +227,7 @@ def scan_sqlite(path: Path) -> dict:
     tables = []
 
     try:
-        # mode=ro：只读打开数据库
-        uri = path.resolve().as_uri() + "?mode=ro"
-
-        with closing(
-            sqlite3.connect(uri, uri=True)
-        ) as conn:
+        with readonly_sqlite(path, timeout=5, row_factory=None) as conn:
 
             names = [
                 row[0]

@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import Literal, TypedDict
 
 from pydantic import (
@@ -13,10 +12,21 @@ from pydantic import (
     model_validator,
 )
 
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import StateGraph
 from langgraph.types import interrupt
 
+from app.core.structured_generation import JsonWorker
 from app.agent.experiment_protocol import render_protocol
+from app.agent.task_routing import (
+    approval_state,
+    begin_dispatch,
+    compile_plan,
+    connect_plan_routes,
+    coaching_result,
+    completed_task,
+    initial_plan_state,
+    route_planned_task,
+)
 
 
 # ============================================
@@ -168,7 +178,15 @@ REPLY_SCHEMA = CoachReply.model_json_schema()
 # 4. Supervisor：负责分解任务
 # ============================================
 
-class SupervisorPlanner:
+class _StructuredWorker(JsonWorker):
+    def __init__(self, model, attempts: int = 2):
+        super().__init__(model, attempts, max_attempts=4, attempts_error="attempts必须在1到4之间")
+
+    def _error_messages(self, attempt, message):
+        return message, message
+
+
+class SupervisorPlanner(_StructuredWorker):
 
     SYSTEM = """
 你是GrowthMentor的工作流Supervisor。
@@ -212,23 +230,8 @@ comparison_options必须保留
 强行转换为优势分类。
 """
 
-    def __init__(
-        self,
-        model,
-        attempts: int = 3,
-    ):
-
-        if (
-            type(attempts) is not int
-            or not 1 <= attempts <= 4
-        ):
-
-            raise ValueError(
-                "attempts必须在1到4之间"
-            )
-
-        self.model = model
-        self.attempts = attempts
+    def __init__(self, model, attempts: int = 3):
+        super().__init__(model, attempts)
 
     def plan(
         self,
@@ -243,47 +246,11 @@ comparison_options必须保留
             "confirmed_notes": notes[-8:],
         }
 
-        errors = []
-
-        for _ in range(self.attempts):
-
-            if errors:
-
-                payload["上一轮格式错误"] = (
-                    errors[-1]
-                    + "。同一worker允许重复使用，"
-                    "但必须保证task_id不同。"
-                )
-
-            try:
-
-                raw = self.model.generate_json(
-                    self.SYSTEM,
-
-                    json.dumps(
-                        payload,
-                        ensure_ascii=False,
-                    ),
-
-                    PLAN_SCHEMA,
-                )
-
-                return SupervisorPlan.model_validate(
-                    raw
-                )
-
-            except (
-                TypeError,
-                ValueError,
-            ) as exc:
-
-                errors.append(
-                    str(exc)[:320]
-                )
-
-        raise ValueError(
-            "Supervisor没有生成合法任务计划："
-            + " | ".join(errors)
+        return self._generate(
+            payload, PLAN_SCHEMA, SupervisorPlan.model_validate,
+            limit=320,
+            failure="Supervisor没有生成合法任务计划：",
+            retry_hint="。同一worker允许重复使用，但必须保证task_id不同。",
         )
 
 
@@ -291,7 +258,7 @@ comparison_options必须保留
 # 5. Coaching Worker：综合所有任务结果
 # ============================================
 
-class CoachingSynthesizer:
+class CoachingSynthesizer(_StructuredWorker):
 
     SYSTEM = """
 你是GrowthMentor的Coaching Worker。
@@ -321,24 +288,6 @@ practice输出是proposed，
 limitations说明证据与实践的局限。
 """
 
-    def __init__(
-        self,
-        model,
-        attempts: int = 2,
-    ):
-
-        if (
-            type(attempts) is not int
-            or not 1 <= attempts <= 4
-        ):
-
-            raise ValueError(
-                "attempts必须在1到4之间"
-            )
-
-        self.model = model
-        self.attempts = attempts
-
     def answer(
         self,
         question: str,
@@ -348,13 +297,8 @@ limitations说明证据与实践的局限。
 
         allowed = {
             hit["evidence_id"]
-
             for result in results
-
-            for hit in result.get(
-                "evidence",
-                [],
-            )
+            for hit in result.get("evidence", [])
         }
 
         payload = {
@@ -363,64 +307,19 @@ limitations说明证据与实践的局限。
             "worker_results": results,
         }
 
-        errors = []
+        def validate(raw) -> CoachReply:
+            reply = CoachReply.model_validate(raw)
+            ids = set(reply.evidence_ids)
+            if len(reply.evidence_ids) != len(ids):
+                raise ValueError("evidence_ids存在重复编号")
+            if not ids.issubset(allowed):
+                raise ValueError("回答引用了不存在的教材证据ID")
+            return reply
 
-        for _ in range(self.attempts):
-
-            if errors:
-
-                payload["上一轮格式错误"] = (
-                    errors[-1]
-                )
-
-            try:
-
-                raw = self.model.generate_json(
-                    self.SYSTEM,
-
-                    json.dumps(
-                        payload,
-                        ensure_ascii=False,
-                    ),
-
-                    REPLY_SCHEMA,
-                )
-
-                reply = CoachReply.model_validate(
-                    raw
-                )
-
-                if (
-                    len(reply.evidence_ids)
-                    != len(set(reply.evidence_ids))
-                ):
-
-                    raise ValueError(
-                        "evidence_ids存在重复编号"
-                    )
-
-                if not set(
-                    reply.evidence_ids
-                ).issubset(allowed):
-
-                    raise ValueError(
-                        "回答引用了不存在的教材证据ID"
-                    )
-
-                return reply
-
-            except (
-                TypeError,
-                ValueError,
-            ) as exc:
-
-                errors.append(
-                    str(exc)[:250]
-                )
-
-        raise ValueError(
-            "Coaching Worker输出不合法："
-            + " | ".join(errors)
+        return self._generate(
+            payload, REPLY_SCHEMA, validate,
+            limit=250,
+            failure="Coaching Worker输出不合法：",
         )
 
 
@@ -495,21 +394,7 @@ def build_supervisor_graph(
             ),
         )
 
-        return {
-            "plan": plan.model_dump(),
-
-            "approved": False,
-
-            "cursor": 0,
-
-            "worker_results": [],
-
-            "answer": "",
-            "evidence_ids": [],
-            "limitations": "",
-
-            "phase": "awaiting_approval",
-        }
+        return initial_plan_state(plan.model_dump())
 
     # ----------------------------------------
     # B. 等待用户审批计划
@@ -527,57 +412,12 @@ def build_supervisor_graph(
             "question": state["question"],
         })
 
-        approved = answer is True
-
-        return {
-            "approved": approved,
-
-            "phase": (
-                "approved"
-                if approved
-                else "cancelled"
-            ),
-        }
-
-    def after_approval(
-        state: SupervisorState,
-    ) -> str:
-
-        return (
-            "dispatch"
-            if state.get("approved")
-            else "cancel"
-        )
-
-    # ----------------------------------------
-    # C. 确定性调度节点
-    # ----------------------------------------
-
-    def dispatch(
-        state: SupervisorState,
-    ):
-
-        return {
-            "phase": "dispatching",
-        }
+        return approval_state(answer)
 
     def next_task(
         state: SupervisorState,
     ) -> str:
-
-        tasks = state["plan"]["tasks"]
-
-        index = state.get(
-            "cursor",
-            0,
-        )
-
-        if index >= len(tasks):
-
-            return "coaching"
-
-        # 允许连续两次选择knowledge
-        return tasks[index]["worker"]
+        return route_planned_task(state)
 
     # ----------------------------------------
     # D. Knowledge Worker
@@ -688,19 +528,7 @@ def build_supervisor_graph(
                     type(exc).__name__
                 )
 
-        return {
-            "worker_results": (
-                state.get(
-                    "worker_results",
-                    [],
-                )
-                + [result]
-            ),
-
-            "cursor": (
-                state["cursor"] + 1
-            ),
-        }
+        return completed_task(state, result)
 
     # ----------------------------------------
     # E. Practice Worker
@@ -763,19 +591,7 @@ def build_supervisor_graph(
                 + str(exc)[:220]
             )
 
-        return {
-            "worker_results": (
-                state.get(
-                    "worker_results",
-                    [],
-                )
-                + [result]
-            ),
-
-            "cursor": (
-                state["cursor"] + 1
-            ),
-        }
+        return completed_task(state, result)
 
     # ----------------------------------------
     # F. Coaching Worker
@@ -785,29 +601,7 @@ def build_supervisor_graph(
         state: SupervisorState,
     ):
 
-        reply = coaching.answer(
-            state["question"],
-            state["goal"],
-
-            state.get(
-                "worker_results",
-                [],
-            ),
-        )
-
-        return {
-            "answer": reply.answer,
-
-            "evidence_ids": (
-                reply.evidence_ids
-            ),
-
-            "limitations": (
-                reply.limitations
-            ),
-
-            "phase": "completed",
-        }
+        return coaching_result(state, coaching.answer)
 
     # ----------------------------------------
     # G. 用户拒绝后停止
@@ -846,7 +640,7 @@ def build_supervisor_graph(
 
     builder.add_node(
         "dispatch",
-        dispatch,
+        begin_dispatch,
     )
 
     builder.add_node(
@@ -873,38 +667,7 @@ def build_supervisor_graph(
     # 9. 工作流执行顺序
     # ========================================
 
-    builder.add_edge(
-        START,
-        "supervisor",
-    )
-
-    builder.add_edge(
-        "supervisor",
-        "approval",
-    )
-
-    builder.add_conditional_edges(
-        "approval",
-
-        after_approval,
-
-        {
-            "dispatch": "dispatch",
-            "cancel": "cancel",
-        },
-    )
-
-    builder.add_conditional_edges(
-        "dispatch",
-
-        next_task,
-
-        {
-            "knowledge": "knowledge",
-            "practice": "practice",
-            "coaching": "coaching",
-        },
-    )
+    connect_plan_routes(builder, "dispatch", next_task)
 
     # 一个Worker完成之后，
     # 可以再次调用同一个Worker。
@@ -918,16 +681,4 @@ def build_supervisor_graph(
         "dispatch",
     )
 
-    builder.add_edge(
-        "coaching",
-        END,
-    )
-
-    builder.add_edge(
-        "cancel",
-        END,
-    )
-
-    return builder.compile(
-        checkpointer=checkpointer
-    )
+    return compile_plan(builder, checkpointer)

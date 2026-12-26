@@ -1,0 +1,1 @@
+"""GrowthMentor desktop workspace."""

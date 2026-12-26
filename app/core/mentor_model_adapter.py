@@ -6,16 +6,18 @@ Does not require an Ollama installation.
 """
 
 import json
-import re
+
+from app.core.value_codec import parse_model_json
 
 from app.agent.adaptive_mentor import (
-    DECISION_JSON_SCHEMA,
+    DECISION_JSON_SCHEMA as DECISION_JSON_SCHEMA,
     InvalidModelResponse,
+    MentorDecisionModel,
 )
 from app.core.model_provider import ModelProvider
 
 
-class MentorModelAdapter:
+class MentorModelAdapter(MentorDecisionModel):
 
     def __init__(self, provider: ModelProvider):
         self.provider = provider
@@ -44,23 +46,8 @@ class MentorModelAdapter:
                 "Model response must be text"
             )
 
-        cleaned = raw.strip()
-
-        cleaned = re.sub(
-            r"^```(?:json)?\s*",
-            "",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-
-        cleaned = re.sub(
-            r"\s*```$",
-            "",
-            cleaned,
-        )
-
         try:
-            result = json.loads(cleaned)
+            result = parse_model_json(raw)
         except json.JSONDecodeError as exc:
             raise InvalidModelResponse(
                 "Model response is not valid JSON"
@@ -72,14 +59,3 @@ class MentorModelAdapter:
             )
 
         return result
-
-    def decide(
-        self,
-        system: str,
-        payload: str,
-    ) -> dict:
-        return self.generate_json(
-            system,
-            payload,
-            DECISION_JSON_SCHEMA,
-        )
